@@ -138,7 +138,8 @@ Home Assistant's built-in [Conversation](https://www.home-assistant.io/integrati
 | "Turn my notifications back on"                          | Undoes the snooze or silence                  |
 | "Resume notifications for *driveway*"                    | Undoes the snooze or silence for *driveway*   |
 | "What was the last notification"                         | Says what it was, and what it was sent via, or why it wasn't sent |
-| "Read my notifications"                                 | Reads [pending notifications](pending.md) in priority order       |
+| "Who is this?" | Names the current speaker on a shared device if Voice Match Speaker identifies a uniquely mapped recipient. |
+| "Read my notification" or "Read my notifications"                                 | Reads [pending notifications](pending.md) in priority order       |
 | "Clear the laundry notification"                        | Dismisses a single matching title or ID                           |
 | "How do I get help on Supernotify"                       | Gives a link to the [help page](../help/index.md) |
 

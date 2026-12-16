@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from hassil import is_match, parse_sentence
 from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -30,6 +31,34 @@ if TYPE_CHECKING:
 
 JEY_USER_ID = "jey-user-id"
 TRANSLATIONS_DIR = Path(__file__).parents[3] / "custom_components" / "supernotify" / "translations"
+
+
+def test_notification_read_forms() -> None:
+    """Whisper can drop the plural ending on notification."""
+    for command, phrases in {
+        "identify": ("Who is this?",),
+        "pending_read": ("Read my notification.", "Read my notifications", "Read all my pending notifications"),
+        "pending_critical": ("Read my critical notification", "Read my critical notifications"),
+    }.items():
+        patterns = [parse_sentence(template) for template in SENTENCES["en"][command]]
+        for phrase in phrases:
+            assert any(is_match(phrase, pattern) is not None for pattern in patterns), phrase
+        assert all(is_match("Dismiss my notification", pattern) is None for pattern in patterns)
+
+
+async def test_identify_uses_only_current_mapped_voice() -> None:
+    engine = Mock()
+    engine.context.hass_api.translations = AsyncMock(
+        return_value={f"component.supernotify.common.voice_{k}": v for k, v in _responses("en").items()}
+    )
+    engine.inbox.people.person_id_for_speaker.side_effect = {"paul": "person.paul"}.get
+    for shared, speaker, expected in (
+        (True, "paul", "This is Paul."),
+        (True, None, "I don’t recognize this voice."),
+        (True, "unknown", "I don’t recognize this voice."),
+        (False, "paul", "I don’t recognize this voice."),
+    ):
+        assert await async_respond(engine, "identify", {}, Context(), shared=shared, speaker=speaker) == expected
 
 
 def _responses(language: str) -> dict[str, str]:

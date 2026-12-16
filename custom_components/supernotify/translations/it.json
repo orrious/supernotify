@@ -53,6 +53,8 @@
         "live_end_unknown": "Terminata, ma la fine non è stata segnalata",
         "pending_ack": "Conferma",
         "pending_dismiss": "Ignora",
+        "voice_identified": "Sta parlando {name}.",
+        "voice_unrecognized": "Non riconosco questa voce.",
         "voice_pending_empty": "Nessuna notifica in sospeso corrispondente.",
         "voice_pending_count": "Hai {count} notifiche in sospeso.",
         "voice_pending_one": "Hai una notifica in sospeso.",

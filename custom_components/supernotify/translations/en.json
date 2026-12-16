@@ -53,6 +53,8 @@
         "live_end_unknown": "Ended, but the end wasn't reported",
         "pending_ack": "Acknowledge",
         "pending_dismiss": "Dismiss",
+        "voice_identified": "This is {name}.",
+        "voice_unrecognized": "I don’t recognize this voice.",
         "voice_pending_empty": "You have no matching pending notifications.",
         "voice_pending_count": "You have {count} pending notifications.",
         "voice_pending_one": "You have one pending notification.",
