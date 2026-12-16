@@ -69,6 +69,21 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "确认通知",
+            "description": "使用指定的通知 ID 和调用方提供的可选信息触发 supernotify_acknowledged 事件。",
+            "fields": {
+                "notification_id": {
+                    "name": "通知 ID"
+                },
+                "person": {
+                    "name": "确认人"
+                },
+                "source": {
+                    "name": "来源"
+                }
+            }
+        },
         "reload": {
             "name": "重新加载",
             "description": "重新加载 Supernotify 服务。"

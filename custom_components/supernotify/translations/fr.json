@@ -69,6 +69,21 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Accuser réception d’une notification",
+            "description": "Déclenche supernotify_acknowledged avec l’identifiant fourni et les informations facultatives de l’appelant.",
+            "fields": {
+                "notification_id": {
+                    "name": "Identifiant de notification"
+                },
+                "person": {
+                    "name": "Personne"
+                },
+                "source": {
+                    "name": "Origine"
+                }
+            }
+        },
         "reload": {
             "name": "Recharger",
             "description": "Recharge les services Supernotify."

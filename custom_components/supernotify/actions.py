@@ -40,6 +40,7 @@ from .const import (
     ATTR_MEDIA_CAMERA_ENTITY_ID,
     ATTR_MEDIA_CLIP_URL,
     ATTR_MEDIA_SNAPSHOT_URL,
+    ATTR_NOTIFICATION_ID,
     ATTR_SCENARIOS_APPLY,
     ATTR_SCENARIOS_CONSTRAIN,
     ATTR_SCENARIOS_REQUIRE,
@@ -62,6 +63,7 @@ from .const import (
     CONF_TITLE,
     CONF_TRANSPORTS,
     DELIVERY_SELECTION_EXPLICIT,
+    EVENT_ACKNOWLEDGED,
     OVERRIDE_KINDS,
 )
 from .engine import SupernotifyEngine
@@ -298,6 +300,12 @@ def async_setup_actions(hass: HomeAssistant) -> None:
     # The actions that give back configuration or what notifications said, or that delete or reset,
     # are for administrators only, as Home Assistant has no other way to limit who calls an action -
     # an automation or script, having no user, can still call them
+
+    @callback
+    def action_acknowledge(call: ServiceCall) -> None:
+        """Relay the caller's acknowledgement without retaining or mutating a notification."""
+        _loaded_engine(hass)
+        hass.bus.async_fire(EVENT_ACKNOWLEDGED, dict(call.data), context=call.context)
 
     async def action_notify(call: ServiceCall) -> JsonObjectType | None:
         """supernotify.notify - an alternative to notify.supernotify with each option that would
@@ -561,6 +569,16 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             "days": engine.context.media_storage.days if days is None else days,
         }
 
+    hass.services.async_register(
+        DOMAIN,
+        "acknowledge",
+        action_acknowledge,
+        schema=vol.Schema({
+            vol.Required(ATTR_NOTIFICATION_ID): vol.All(str, vol.Match(r"^[0-7][0-9A-HJKMNP-TV-Z]{25}\Z")),
+            vol.Optional("person"): cv.entity_domain("person"),
+            vol.Optional("source"): vol.All(str, str.strip, vol.Length(min=1, max=128)),
+        }),
+    )
     hass.services.async_register(
         DOMAIN,
         "notify",

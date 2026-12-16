@@ -1,4 +1,19 @@
 reload:
+acknowledge:
+  fields:
+    notification_id:
+      required: true
+      example: "01MA0AEEWJ0XBSGKAAPAZKRJ59"
+      selector:
+        text:
+    person:
+      selector:
+        entity:
+          domain: person
+    source:
+      example: "mobile_app"
+      selector:
+        text:
 notify:
   fields:
     message:

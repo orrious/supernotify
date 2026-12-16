@@ -69,6 +69,21 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "通知を確認する",
+            "description": "指定した通知 ID と任意の追加情報を含む supernotify_acknowledged イベントを発行します。",
+            "fields": {
+                "notification_id": {
+                    "name": "通知 ID"
+                },
+                "person": {
+                    "name": "確認者"
+                },
+                "source": {
+                    "name": "送信元"
+                }
+            }
+        },
         "reload": {
             "name": "リロード",
             "description": "Supernotifyサービスを再読み込みします。"

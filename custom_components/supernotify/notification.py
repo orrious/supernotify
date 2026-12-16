@@ -348,6 +348,7 @@ class Notification(ArchivableObject):
             self.camera_variables(),
             self.actions,
             self.action_groups,
+            notification_id=self.id,
         )  # requires occupancy first
 
         enabled_scenario_names: list[str] = list(self.applied_scenario_names) or []

@@ -69,6 +69,21 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "सूचना की पुष्टि करें",
+            "description": "दिए गए सूचना आईडी और वैकल्पिक विवरण के साथ supernotify_acknowledged इवेंट भेजता है।",
+            "fields": {
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                },
+                "person": {
+                    "name": "व्यक्ति"
+                },
+                "source": {
+                    "name": "स्रोत"
+                }
+            }
+        },
         "reload": {
             "name": "पुनः लोड करें",
             "description": "सुपरनोटिफाई सेवाएं पुनः लोड करता है।"

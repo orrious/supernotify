@@ -69,6 +69,21 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Melding bevestigen",
+            "description": "Activeert supernotify_acknowledged met de opgegeven meldings-ID en eventuele aanvullende gegevens van de aanroeper.",
+            "fields": {
+                "notification_id": {
+                    "name": "Meldings-ID"
+                },
+                "person": {
+                    "name": "Persoon"
+                },
+                "source": {
+                    "name": "Bron"
+                }
+            }
+        },
         "reload": {
             "name": "Herladen",
             "description": "Herlaadt Supernotify-diensten."

@@ -69,6 +69,21 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Confirmar una notificación",
+            "description": "Emite supernotify_acknowledged con el identificador indicado y los datos opcionales de la solicitud.",
+            "fields": {
+                "notification_id": {
+                    "name": "ID de notificación"
+                },
+                "person": {
+                    "name": "Persona"
+                },
+                "source": {
+                    "name": "Origen"
+                }
+            }
+        },
         "reload": {
             "name": "Recargar",
             "description": "Recarga los servicios de Supernotify."

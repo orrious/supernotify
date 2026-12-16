@@ -104,6 +104,21 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Acknowledge a notification",
+            "description": "Fire supernotify_acknowledged with the supplied notification ID and optional caller-provided details.",
+            "fields": {
+                "notification_id": {
+                    "name": "Notification ID"
+                },
+                "person": {
+                    "name": "Person"
+                },
+                "source": {
+                    "name": "Source"
+                }
+            }
+        },
         "reload": {
             "name": "Reload",
             "description": "Reloads supernotify services."

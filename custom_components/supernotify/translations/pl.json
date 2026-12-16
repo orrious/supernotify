@@ -69,6 +69,21 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Potwierdź powiadomienie",
+            "description": "Wywołuje zdarzenie supernotify_acknowledged z podanym identyfikatorem i opcjonalnymi danymi wywołującego.",
+            "fields": {
+                "notification_id": {
+                    "name": "Identyfikator powiadomienia"
+                },
+                "person": {
+                    "name": "Osoba"
+                },
+                "source": {
+                    "name": "Źródło"
+                }
+            }
+        },
         "reload": {
             "name": "Przeładuj",
             "description": "Ponownie ładuje usługi Supernotify."

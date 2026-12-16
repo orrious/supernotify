@@ -69,6 +69,21 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Benachrichtigung bestätigen",
+            "description": "Löst supernotify_acknowledged mit der angegebenen ID und optionalen Angaben des Aufrufers aus.",
+            "fields": {
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                },
+                "person": {
+                    "name": "Bestätigende Person"
+                },
+                "source": {
+                    "name": "Quelle"
+                }
+            }
+        },
         "reload": {
             "name": "Neu laden",
             "description": "Lädt die Supernotify-Dienste neu."

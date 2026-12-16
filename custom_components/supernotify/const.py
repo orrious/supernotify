@@ -12,6 +12,7 @@ from homeassistant.const import (
 
 # fired on the notification's context once it has been sent, so the logbook shows it against what caused it
 EVENT_NOTIFICATION: Final[str] = "supernotify_notification"
+EVENT_ACKNOWLEDGED: Final[str] = "supernotify_acknowledged"
 
 CONF_ACTIONS: Final[str] = "actions"  # not fully implemented
 CONF_TITLE: Final[str] = "title"

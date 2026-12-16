@@ -104,6 +104,21 @@
         }
     },
     "services": {
+        "acknowledge": {
+            "name": "Conferma una notifica",
+            "description": "Genera supernotify_acknowledged con l’identificativo e gli eventuali dettagli forniti dal chiamante.",
+            "fields": {
+                "notification_id": {
+                    "name": "ID notifica"
+                },
+                "person": {
+                    "name": "Persona"
+                },
+                "source": {
+                    "name": "Origine"
+                }
+            }
+        },
         "reload": {
             "name": "Ricarica",
             "description": "Ricarica i servizi di supernotify."
