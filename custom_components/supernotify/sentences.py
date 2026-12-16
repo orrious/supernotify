@@ -97,7 +97,6 @@ SENTENCES: dict[str, dict[str, list[str]]] = {
             "(unsnooze|unmute|resume) [all] [my] notifications for {tag}",
             "turn [all] [my] notifications for {tag} back on",
         ],
-        "identify": ["who is this"],
         "pending_count": ["do I have [any] [pending] notifications", "how many [pending] notifications do I have"],
         "pending_read": ["read [all] [my] [pending] (notification|notifications)"],
         "pending_critical": ["read [my] critical (notification|notifications)"],
@@ -150,7 +149,6 @@ SENTENCES: dict[str, dict[str, list[str]]] = {
             "(riaccendi|rimetti) [tutte] [le] [mie] notifiche",
             "(riattiva|ripristina|riprendi) [tutte] [le] [mie] notifiche (di|del|della|dello|dei|delle) {tag}",
         ],
-        "identify": ["chi sta parlando"],
         "pending_count": ["ho [delle] notifiche", "quante notifiche ho"],
         "pending_read": ["leggi [tutte] [le] [mie] notifiche"],
         "pending_critical": ["leggi [le] [mie] notifiche critiche"],
@@ -200,7 +198,7 @@ async def async_register_sentences(hass: HomeAssistant, engine: SupernotifyEngin
         speaker = None
         if (
             shared
-            and (command.startswith("pending_") or command in ("last", "identify"))
+            and (command.startswith("pending_") or command == "last")
             and any(r.voice_match_speaker for r in engine.inbox.people.people.values())
         ):
             speaker = await _lookup_speaker(hass, trigger.get("sentence"))
@@ -268,10 +266,6 @@ async def async_respond(
 ) -> str:
     """Carry out a command, returning what to say back in the language of the sentence"""
     voice = Voice(language, await engine.context.hass_api.translations("common", language))
-    if command == "identify":
-        if shared and speaker and engine.inbox.people.person_id_for_speaker(speaker):
-            return voice.say("identified", name=speaker.capitalize())
-        return voice.say("unrecognized")
     if command == "notify":
         return await _notify(engine, str(slots.get("name", "")), str(slots.get("message", "")), context, voice)
     if command.startswith("pending_") or command == "last":
