@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import sys
+from dataclasses import asdict
 from functools import partial
 from typing import TYPE_CHECKING, Any, Final
 
@@ -63,6 +64,7 @@ from .const import (
     CONF_TRANSPORTS,
     DELIVERY_SELECTION_EXPLICIT,
     OVERRIDE_KINDS,
+    PRIORITY_VALUES,
 )
 from .engine import SupernotifyEngine
 from .live import (
@@ -80,6 +82,7 @@ from .live import (
     ATTR_URL,
 )
 from .model import CommandType, QualifiedTargetType, RecipientType
+from .pending import PENDING_ACTIONS, pending_options
 from .schema import ACTION_DATA_FIELDS, NOTIFY_ACTION_SCHEMA
 from .snoozer import SNOOZE_SCOPES, snooze_name_error
 from .target import Target
@@ -344,10 +347,41 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             media_items: list[dict[str, Any]] = [dict(m or {}) for m in ensure_list(given_media)] or [{}]
             media_items[0].update(promoted_media)
             data[ATTR_MEDIA] = media_items if isinstance(given_media, list) else media_items[0]
+        options = pending_options(data, message, target, engine.inbox)
+        if options and options["person"] and not target:
+            target = options["person"]
         notification = await engine.async_send_message(
-            message, title=title, target=target, data=data, context=call.context
+            message, title=title, target=target, data=data, context=call.context, pending=options
         )
         return notification.contents() if notification else None
+
+    async def pending_action(call: ServiceCall) -> dict[str, Any]:
+        inbox = _loaded_engine(hass).inbox
+        operation = PENDING_ACTIONS[call.service]
+        if operation == "list":
+            items = inbox.visible(call.context, call.data.get("priority"))
+            return {"count": len(items), "notifications": [asdict(item) for item in items]}
+        if operation == "clear":
+            items = inbox.clearable(call.context)
+            operation = "dismissed"
+        else:
+            items = [i for i in inbox.visible(call.context) if i.notification_id == call.data["notification_id"]]
+        inbox.change(items, operation)
+        return {"count": len(items)}
+
+    for name, operation in PENDING_ACTIONS.items():
+        fields: dict[Any, Any] = {}
+        if operation == "list":
+            fields[vol.Optional("priority")] = vol.In(PRIORITY_VALUES)
+        elif operation != "clear":
+            fields[vol.Required("notification_id")] = cv.string
+        hass.services.async_register(
+            DOMAIN,
+            name,
+            pending_action,
+            schema=vol.Schema(fields),
+            supports_response=SupportsResponse.ONLY if operation == "list" else SupportsResponse.OPTIONAL,
+        )
 
     def supplemental_action_enquire_configuration(_call: ServiceCall) -> dict[str, Any]:
         config = _loaded_engine(hass).full_config
@@ -396,7 +430,9 @@ def async_setup_actions(hass: HomeAssistant) -> None:
     def supplemental_action_enquire_last_notification(call: ServiceCall) -> dict[str, Any]:
         engine = _loaded_engine(hass)
         diagnostics = call.data.get("diagnostics", False)
-        if engine.last_notification is None:
+        if engine.last_notification is None or not engine.inbox.can_access(
+            engine.last_notification.pending_for, call.context
+        ):
             return {}
         return redact_secrets(engine.last_notification.contents(diagnostics=diagnostics))
 
@@ -485,7 +521,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
 
         if notification_id:
             entry = await archive.archive_directory.read_entry(notification_id)
-            if entry is None:
+            if entry is None or not engine.inbox.can_access(entry.get("pending_for"), call.context):
                 raise ServiceValidationError(
                     translation_domain=DOMAIN,
                     translation_key="archive_entry_not_found",
@@ -511,6 +547,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         entries = await archive.archive_directory.list_entries(
             limit=limit, after=after, before=before, outcome=outcome, priority=priority
         )
+        entries = [e for e in entries if engine.inbox.can_access(e.get("pending_for"), call.context)]
         if daily:
             return summarize_by_day(entries)
         return {"notifications": [at_verbosity(entry) for entry in entries], "count": len(entries)}

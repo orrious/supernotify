@@ -15,7 +15,9 @@
         "logbook_error": "\"{summary}\" भेजने में विफल",
         "logbook_notified": "\"{summary}\" की सूचना दी",
         "logbook_via": "{message} ({deliveries} द्वारा)",
-        "live_end_unknown": "समाप्त हुई, पर अंत की सूचना नहीं मिली"
+        "live_end_unknown": "समाप्त हुई, पर अंत की सूचना नहीं मिली",
+        "pending_ack": "पुष्टि करें",
+        "pending_dismiss": "हटाएँ"
     },
     "entity": {
         "binary_sensor": {
@@ -184,6 +186,24 @@
                 "delivery_control": {
                     "name": "डिलीवरी नियंत्रण",
                     "description": "डिलीवरी के नाम, उनकी सूची, या हर डिलीवरी को ट्यून करने के लिए मैपिंग, जैसे YAML में delivery: लिखा जाता। ऊपर चुनी गई डिलीवरी के साथ मिलाया जाता है, और दोनों में दी गई डिलीवरी का रूप यहाँ से लिया जाता है।"
+                },
+                "persistent": {
+                    "name": "लंबित रखें"
+                },
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                },
+                "pending_for": {
+                    "name": "प्राप्तकर्ता (household या person इकाई)"
+                },
+                "expires_in": {
+                    "name": "समाप्ति अवधि"
+                },
+                "clear_on_read": {
+                    "name": "पढ़ने पर पुष्टि करें"
+                },
+                "mobile_ack": {
+                    "name": "मोबाइल बटन जोड़ें"
                 }
             },
             "sections": {
@@ -198,6 +218,9 @@
                 "advanced": {
                     "name": "उन्नत",
                     "description": "सूचना के एक्शन बटन, HTML फ़ॉर्मेटिंग, डिबग ट्रेसिंग, और अन्य कम उपयोग किए जाने वाले विकल्प।"
+                },
+                "pending": {
+                    "name": "लंबित सूचनाएँ"
                 }
             }
         },
@@ -542,6 +565,42 @@
                     "description": "केवल इस डिवाइस, इस ID, या दोनों वाली लाइव गतिविधियाँ - कोई न दिया जाए तो सभी"
                 }
             }
+        },
+        "get_pending_notifications": {
+            "name": "लंबित सूचनाएँ दिखाएँ",
+            "fields": {
+                "priority": {
+                    "name": "प्राथमिकता",
+                    "description": "डिलीवरी और परिदृश्यों को सक्षम/अक्षम करने के लिए उपयोग किया जाता है, और समर्थित होने पर अंतर्निहित ट्रांसपोर्ट के अपने प्राथमिकता/अत्यावश्यकता फ़्लैग से मैप किया जाता है (जैसे मोबाइल पुश, SMTP, Telegram, Gotify, ntfy)।"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "पढ़ा हुआ चिह्नित करें",
+            "fields": {
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "सूचना की पुष्टि करें",
+            "fields": {
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "सूचना हटाएँ",
+            "fields": {
+                "notification_id": {
+                    "name": "सूचना आईडी"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "गैर-गंभीर सूचनाएँ हटाएँ"
         }
     },
     "config": {

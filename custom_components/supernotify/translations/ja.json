@@ -15,7 +15,9 @@
         "logbook_error": "「{summary}」の送信に失敗しました",
         "logbook_notified": "「{summary}」を通知しました",
         "logbook_via": "{message}（{deliveries} 経由）",
-        "live_end_unknown": "終了しましたが、終了は報告されませんでした"
+        "live_end_unknown": "終了しましたが、終了は報告されませんでした",
+        "pending_ack": "確認",
+        "pending_dismiss": "閉じる"
     },
     "entity": {
         "binary_sensor": {
@@ -184,6 +186,24 @@
                 "delivery_control": {
                     "name": "配信コントロール",
                     "description": "配信名、その一覧、または各配信を調整するマッピング。YAML の delivery: と同じ書き方です。上で選んだ配信と統合され、両方にある配信はここでの形が使われます。"
+                },
+                "persistent": {
+                    "name": "保留にする"
+                },
+                "notification_id": {
+                    "name": "通知ID"
+                },
+                "pending_for": {
+                    "name": "対象 (household または person エンティティ)"
+                },
+                "expires_in": {
+                    "name": "有効期間"
+                },
+                "clear_on_read": {
+                    "name": "既読時に確認"
+                },
+                "mobile_ack": {
+                    "name": "モバイルボタンを追加"
                 }
             },
             "sections": {
@@ -198,6 +218,9 @@
                 "advanced": {
                     "name": "詳細設定",
                     "description": "通知のアクションボタン、HTML書式設定、デバッグトレース、その他あまり使用されないオプションです。"
+                },
+                "pending": {
+                    "name": "保留中の通知"
                 }
             }
         },
@@ -542,6 +565,42 @@
                     "description": "このデバイス、この ID、またはその両方を持つライブアクティビティのみ - どちらも指定しない場合はすべて"
                 }
             }
+        },
+        "get_pending_notifications": {
+            "name": "保留中の通知を一覧表示",
+            "fields": {
+                "priority": {
+                    "name": "優先度",
+                    "description": "配信やシナリオの有効/無効化に使用され、サポートされている場合は基盤となるトランスポート自体の優先度/緊急度フラグにマッピングされます（例: モバイルプッシュ、SMTP、Telegram、Gotify、ntfy）。"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "既読にする",
+            "fields": {
+                "notification_id": {
+                    "name": "通知ID"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "通知を確認",
+            "fields": {
+                "notification_id": {
+                    "name": "通知ID"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "通知を閉じる",
+            "fields": {
+                "notification_id": {
+                    "name": "通知ID"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "重大でない通知を閉じる"
         }
     },
     "config": {

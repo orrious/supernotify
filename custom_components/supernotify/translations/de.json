@@ -15,7 +15,9 @@
         "logbook_error": "konnte \"{summary}\" nicht senden",
         "logbook_notified": "hat über \"{summary}\" benachrichtigt",
         "logbook_via": "{message} (über {deliveries})",
-        "live_end_unknown": "Beendet, aber das Ende wurde nicht gemeldet"
+        "live_end_unknown": "Beendet, aber das Ende wurde nicht gemeldet",
+        "pending_ack": "Bestätigen",
+        "pending_dismiss": "Verwerfen"
     },
     "entity": {
         "binary_sensor": {
@@ -184,6 +186,24 @@
                 "delivery_control": {
                     "name": "Zustellungssteuerung",
                     "description": "Zustellungsnamen, eine Liste davon oder eine Zuordnung zum Anpassen jeder Zustellung, so wie delivery: in YAML geschrieben würde. Wird mit den oben gewählten Zustellungen zusammengeführt; eine Zustellung, die in beiden steht, übernimmt ihre Form von hier."
+                },
+                "persistent": {
+                    "name": "Offen lassen"
+                },
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                },
+                "pending_for": {
+                    "name": "Empfänger (household oder person-Entität)"
+                },
+                "expires_in": {
+                    "name": "Läuft ab nach"
+                },
+                "clear_on_read": {
+                    "name": "Beim Lesen bestätigen"
+                },
+                "mobile_ack": {
+                    "name": "Mobile Schaltflächen hinzufügen"
                 }
             },
             "sections": {
@@ -198,6 +218,9 @@
                 "advanced": {
                     "name": "Erweitert",
                     "description": "Aktionsschaltflächen für Benachrichtigungen, HTML-Formatierung, Debug-Tracing und weitere selten genutzte Optionen."
+                },
+                "pending": {
+                    "name": "Ausstehende Benachrichtigungen"
                 }
             }
         },
@@ -542,6 +565,42 @@
                     "description": "Nur die Live-Aktivitäten mit diesem Gerät, dieser Kennung oder beidem - alle, wenn nichts angegeben"
                 }
             }
+        },
+        "get_pending_notifications": {
+            "name": "Ausstehende Benachrichtigungen auflisten",
+            "fields": {
+                "priority": {
+                    "name": "Priorität",
+                    "description": "Aktiviert/deaktiviert Zustellungen und Szenarien und wird, sofern unterstützt, auf das eigene Prioritäts-/Dringlichkeits-Flag des zugrunde liegenden Transports abgebildet (z. B. Mobile Push, SMTP, Telegram, Gotify, ntfy)."
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Als gelesen markieren",
+            "fields": {
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Benachrichtigung bestätigen",
+            "fields": {
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Benachrichtigung verwerfen",
+            "fields": {
+                "notification_id": {
+                    "name": "Benachrichtigungs-ID"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Unkritische Benachrichtigungen verwerfen"
         }
     },
     "config": {

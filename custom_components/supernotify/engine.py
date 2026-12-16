@@ -70,6 +70,7 @@ from .live import LiveTracker
 from .media_grab import MediaStorage
 from .model import ConditionVariables, SuppressionReason
 from .notification import Notification
+from .pending import MOBILE_PREFIX, Inbox, Pending
 from .people import PeopleRegistry, Recipient
 from .scenario import ScenarioRegistry
 from .schema import EnvelopeOutcome
@@ -165,6 +166,7 @@ class SupernotifyEngine:
             caller_templates=caller_templates,
         )
         # the live activities under way, kept apart from notifications, see live.py
+        self.inbox = Inbox(hass_api, people_registry)
         self.live = LiveTracker(hass_api, people_registry, self.context.delivery_registry, self.context.snoozer)
 
     async def initialize(self) -> None:
@@ -181,6 +183,7 @@ class SupernotifyEngine:
         await self.context.media_storage.initialize(self.context.hass_api)
         await self.context.snoozer.initialize(self.context.hass_api)
         await self.live.initialize()
+        await self.inbox.initialize()
 
         # Every entity - switches, binary_sensors and counters - is a real platform entity, added
         # once this method returns (see __init__.py), and keeps its own state current
@@ -210,6 +213,7 @@ class SupernotifyEngine:
 
     def shutdown(self) -> None:
         self.context.receipts.abandon()
+        self.inbox.shutdown()
         self.live.shutdown()
         self.context.hass_api.disconnect()
         _LOGGER.info("SUPERNOTIFY Shut down")
@@ -233,6 +237,7 @@ class SupernotifyEngine:
         target: list[str] | str | dict[str, Any] | None = None,
         context: HAContext | None = None,
         via_notify: str | None = None,
+        pending: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> Notification | None:
         """Send a message via chosen transport, returning the notification, if one could be made
@@ -261,6 +266,10 @@ class SupernotifyEngine:
 
         try:
             notification = Notification(self.context, message, title, target, action_data=data, ha_context=context)
+            if pending:
+                notification.pending_for = pending["person"]
+                notification.pending_id = pending["notification_id"]
+                notification._mobile_ack = pending["mobile_ack"]
             await notification.initialize()
             delivering = _DELIVERING.set(True)
             try:
@@ -303,6 +312,23 @@ class SupernotifyEngine:
             _LOGGER.warning("SUPERNOTIFY NULL Notification, %s", message)
         else:
             if notification.dry_run == DRY_RUN_LIVE:
+                if pending and notification.delivered:
+                    now = dt_util.utcnow()
+                    expiry = pending["expires_in"]
+                    self.inbox.put(
+                        Pending(
+                            notification_id=pending["notification_id"],
+                            revision=notification.id,
+                            message=notification.message or message,
+                            title=title or "",
+                            priority=notification.priority,
+                            person=pending["person"],
+                            created=now.isoformat(),
+                            expires=(now + expiry).isoformat() if expiry else None,
+                            clear_on_read=pending["clear_on_read"],
+                            mobile_ack=pending["mobile_ack"],
+                        )
+                    )
                 self.last_notification = notification
                 self._record_delivery_outcomes(notification)
                 if not self.context.receipts.start(notification, self._async_no_receipt, self._async_tracking_done):
@@ -312,7 +338,9 @@ class SupernotifyEngine:
                     EVENT_NOTIFICATION,
                     {
                         "notification_id": notification.id,
-                        "summary": (notification._title or notification.message or "")[:100],
+                        "summary": ""
+                        if notification.pending_for
+                        else (notification._title or notification.message or "")[:100],
                         "outcome": str(notification.outcome()),
                         "deliveries": sorted({e.delivery.name for e in notification.delivered_envelopes}),
                     },
@@ -498,7 +526,6 @@ class SupernotifyEngine:
     def enquire_recipients(self) -> list[dict[str, Any]]:
         return [p.as_dict() for p in self.context.people_registry.people.values()]
 
-    @callback
     async def on_mobile_action(self, event: Event) -> None:
         """Listen for mobile actions relevant to snooze and silence notifications
 
@@ -516,6 +543,9 @@ class SupernotifyEngine:
         event_name = event.data.get(ATTR_ACTION)
         if event_name is None or not event_name.startswith("SUPERNOTIFY_"):
             return  # event not intended for here
+        if event_name.startswith(MOBILE_PREFIX):
+            self.inbox.mobile_action(event_name.removeprefix(MOBILE_PREFIX), event.context)
+            return
         self.context.snoozer.handle_command_event(event, self.context.people_registry.enabled_recipients())
 
     @callback

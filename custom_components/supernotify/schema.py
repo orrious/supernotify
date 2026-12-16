@@ -785,6 +785,12 @@ NOTIFY_ACTION_SCHEMA = vol.All(
         vol.Optional(CONF_MESSAGE): cv.string,
         vol.Optional(CONF_TITLE): cv.string,
         vol.Optional(CONF_TARGET): ACTION_TARGET_SCHEMA,
+        vol.Optional("persistent"): cv.boolean,
+        vol.Optional("notification_id"): cv.string,
+        vol.Optional("pending_for"): cv.string,
+        vol.Optional("expires_in"): cv.positive_time_period,
+        vol.Optional("clear_on_read"): cv.boolean,
+        vol.Optional("mobile_ack"): cv.boolean,
         # pass-through data exempt from the legacy nested-data migration - see actions.py
         vol.Optional(ATTR_EXTRA_DATA): vol.Any(None, DATA_SCHEMA),
         # the target selector behind CONF_TARGET can only produce entity/device/area/floor/label

@@ -15,7 +15,9 @@
         "logbook_error": "n'a pas pu envoyer « {summary} »",
         "logbook_notified": "a notifié « {summary} »",
         "logbook_via": "{message} par {deliveries}",
-        "live_end_unknown": "Terminée, mais la fin n'a pas été signalée"
+        "live_end_unknown": "Terminée, mais la fin n'a pas été signalée",
+        "pending_ack": "Confirmer",
+        "pending_dismiss": "Ignorer"
     },
     "entity": {
         "binary_sensor": {
@@ -184,6 +186,24 @@
                 "delivery_control": {
                     "name": "Contrôle de livraison",
                     "description": "Des noms de livraisons, une liste de noms ou une correspondance pour ajuster chaque livraison, comme delivery: s'écrirait en YAML. Fusionné avec les livraisons choisies ci-dessus ; une livraison indiquée dans les deux prend sa forme ici."
+                },
+                "persistent": {
+                    "name": "Garder en attente"
+                },
+                "notification_id": {
+                    "name": "Identifiant de notification"
+                },
+                "pending_for": {
+                    "name": "Destinataire (household ou entité person)"
+                },
+                "expires_in": {
+                    "name": "Expire après"
+                },
+                "clear_on_read": {
+                    "name": "Confirmer à la lecture"
+                },
+                "mobile_ack": {
+                    "name": "Ajouter des boutons mobiles"
                 }
             },
             "sections": {
@@ -198,6 +218,9 @@
                 "advanced": {
                     "name": "Avancé",
                     "description": "Boutons d'action pour notifications, mise en forme HTML, traçage de débogage et autres options moins courantes."
+                },
+                "pending": {
+                    "name": "Notifications en attente"
                 }
             }
         },
@@ -542,6 +565,42 @@
                     "description": "Seulement les activités en direct avec cet appareil, cet identifiant, ou les deux - toutes si aucun n'est indiqué"
                 }
             }
+        },
+        "get_pending_notifications": {
+            "name": "Lister les notifications en attente",
+            "fields": {
+                "priority": {
+                    "name": "Priorité",
+                    "description": "Utilisée pour activer/désactiver les livraisons et les scénarios, et associée à l'indicateur de priorité/urgence propre au transport sous-jacent lorsqu'il est pris en charge (par ex. notification push mobile, SMTP, Telegram, Gotify, ntfy)."
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Marquer comme lue",
+            "fields": {
+                "notification_id": {
+                    "name": "Identifiant de notification"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Confirmer la notification",
+            "fields": {
+                "notification_id": {
+                    "name": "Identifiant de notification"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Ignorer la notification",
+            "fields": {
+                "notification_id": {
+                    "name": "Identifiant de notification"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Ignorer les notifications non critiques"
         }
     },
     "config": {

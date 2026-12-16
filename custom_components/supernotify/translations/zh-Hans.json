@@ -15,7 +15,9 @@
         "logbook_error": "发送“{summary}”失败",
         "logbook_notified": "已通知“{summary}”",
         "logbook_via": "{message}（通过 {deliveries}）",
-        "live_end_unknown": "已结束，但未报告结束"
+        "live_end_unknown": "已结束，但未报告结束",
+        "pending_ack": "确认",
+        "pending_dismiss": "忽略"
     },
     "entity": {
         "binary_sensor": {
@@ -184,6 +186,24 @@
                 "delivery_control": {
                     "name": "推送控制",
                     "description": "推送名称、名称列表，或用于调整每个推送的映射，写法与 YAML 中的 delivery: 相同。与上面选择的推送合并，两处都有的推送以这里的形式为准。"
+                },
+                "persistent": {
+                    "name": "保留待处理状态"
+                },
+                "notification_id": {
+                    "name": "通知标识"
+                },
+                "pending_for": {
+                    "name": "接收者（household 或 person 实体）"
+                },
+                "expires_in": {
+                    "name": "有效期"
+                },
+                "clear_on_read": {
+                    "name": "阅读时确认"
+                },
+                "mobile_ack": {
+                    "name": "添加移动端按钮"
                 }
             },
             "sections": {
@@ -198,6 +218,9 @@
                 "advanced": {
                     "name": "高级",
                     "description": "通知操作按钮、HTML 格式、调试跟踪及其他不常用的选项。"
+                },
+                "pending": {
+                    "name": "待处理通知"
                 }
             }
         },
@@ -542,6 +565,42 @@
                     "description": "仅具有此设备、此 ID 或两者的实时活动 - 都未提供时为全部"
                 }
             }
+        },
+        "get_pending_notifications": {
+            "name": "列出待处理通知",
+            "fields": {
+                "priority": {
+                    "name": "优先级",
+                    "description": "用于启用/禁用推送和场景，并在底层传输方式支持时映射到其自身的优先级/紧急标志（例如移动推送、SMTP、Telegram、Gotify、ntfy）。"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "标记为已读",
+            "fields": {
+                "notification_id": {
+                    "name": "通知标识"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "确认通知",
+            "fields": {
+                "notification_id": {
+                    "name": "通知标识"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "忽略通知",
+            "fields": {
+                "notification_id": {
+                    "name": "通知标识"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "忽略非紧急通知"
         }
     },
     "config": {

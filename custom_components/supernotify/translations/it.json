@@ -50,7 +50,14 @@
         "logbook_error": "non è riuscito a inviare \"{summary}\"",
         "logbook_notified": "ha notificato \"{summary}\"",
         "logbook_via": "{message} tramite {deliveries}",
-        "live_end_unknown": "Terminata, ma la fine non è stata segnalata"
+        "live_end_unknown": "Terminata, ma la fine non è stata segnalata",
+        "pending_ack": "Conferma",
+        "pending_dismiss": "Ignora",
+        "voice_pending_empty": "Nessuna notifica in sospeso corrispondente.",
+        "voice_pending_count": "Hai {count} notifiche in sospeso.",
+        "voice_pending_one": "Hai una notifica in sospeso.",
+        "voice_pending_cleared": "Rimosse: {count}. Rimaste: {remaining}.",
+        "voice_pending_unclear": "Non ho identificato una sola notifica. Nessuna notifica rimossa."
     },
     "entity": {
         "binary_sensor": {
@@ -219,6 +226,24 @@
                 "delivery_control": {
                     "name": "Controllo delivery",
                     "description": "Nomi di delivery, un elenco di nomi o una mappatura per regolare ogni delivery, come si scriverebbe delivery: in YAML. Viene unita alle delivery scelte sopra, e una delivery presente in entrambe prende la forma indicata qui."
+                },
+                "persistent": {
+                    "name": "Mantieni in sospeso"
+                },
+                "notification_id": {
+                    "name": "ID notifica"
+                },
+                "pending_for": {
+                    "name": "Destinatario (household o entità person)"
+                },
+                "expires_in": {
+                    "name": "Scade dopo"
+                },
+                "clear_on_read": {
+                    "name": "Conferma alla lettura"
+                },
+                "mobile_ack": {
+                    "name": "Aggiungi pulsanti mobili"
                 }
             },
             "sections": {
@@ -233,6 +258,9 @@
                 "advanced": {
                     "name": "Avanzate",
                     "description": "Pulsanti di azione per le notifiche, formattazione HTML, tracciamento di debug e altre opzioni meno comuni."
+                },
+                "pending": {
+                    "name": "Notifiche in sospeso"
                 }
             }
         },
@@ -577,6 +605,42 @@
                     "description": "Solo le attività in tempo reale con questo dispositivo, questo ID, o entrambi - tutte se nessuno è indicato"
                 }
             }
+        },
+        "get_pending_notifications": {
+            "name": "Elenca notifiche in sospeso",
+            "fields": {
+                "priority": {
+                    "name": "Priorità",
+                    "description": "Usata per abilitare/disabilitare consegne e scenari, e mappata sul proprio flag di priorità/urgenza del transport sottostante, se supportato (ad es. push mobile, SMTP, Telegram, Gotify, ntfy)."
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Segna notifica come letta",
+            "fields": {
+                "notification_id": {
+                    "name": "ID notifica"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Conferma notifica",
+            "fields": {
+                "notification_id": {
+                    "name": "ID notifica"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Ignora notifica",
+            "fields": {
+                "notification_id": {
+                    "name": "ID notifica"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Ignora notifiche non critiche"
         }
     },
     "config": {

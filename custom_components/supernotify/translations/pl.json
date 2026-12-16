@@ -15,7 +15,9 @@
         "logbook_error": "nie udało się wysłać \"{summary}\"",
         "logbook_notified": "powiadomiono \"{summary}\"",
         "logbook_via": "{message} przez {deliveries}",
-        "live_end_unknown": "Zakończona, ale koniec nie został zgłoszony"
+        "live_end_unknown": "Zakończona, ale koniec nie został zgłoszony",
+        "pending_ack": "Potwierdź",
+        "pending_dismiss": "Odrzuć"
     },
     "entity": {
         "binary_sensor": {
@@ -184,6 +186,24 @@
                 "delivery_control": {
                     "name": "Sterowanie dostarczeniem",
                     "description": "Nazwy dostarczeń, ich lista lub mapowanie do dostrojenia każdego dostarczenia, tak jak delivery: zapisano by w YAML. Łączone z dostarczeniami wybranymi powyżej; dostarczenie podane w obu przyjmuje postać stąd."
+                },
+                "persistent": {
+                    "name": "Zachowaj jako oczekujące"
+                },
+                "notification_id": {
+                    "name": "ID powiadomienia"
+                },
+                "pending_for": {
+                    "name": "Odbiorca (household lub encja person)"
+                },
+                "expires_in": {
+                    "name": "Wygasa po"
+                },
+                "clear_on_read": {
+                    "name": "Potwierdź po odczytaniu"
+                },
+                "mobile_ack": {
+                    "name": "Dodaj przyciski mobilne"
                 }
             },
             "sections": {
@@ -198,6 +218,9 @@
                 "advanced": {
                     "name": "Zaawansowane",
                     "description": "Przyciski akcji powiadomień, formatowanie HTML, śledzenie debugowania i inne rzadziej używane opcje."
+                },
+                "pending": {
+                    "name": "Oczekujące powiadomienia"
                 }
             }
         },
@@ -542,6 +565,42 @@
                     "description": "Tylko aktywności na żywo z tym urządzeniem, tym identyfikatorem lub oboma - wszystkie, jeśli nie podano żadnego"
                 }
             }
+        },
+        "get_pending_notifications": {
+            "name": "Wyświetl oczekujące powiadomienia",
+            "fields": {
+                "priority": {
+                    "name": "Priorytet",
+                    "description": "Używany do włączania/wyłączania dostarczeń i scenariuszy oraz mapowany na własną flagę priorytetu/pilności bazowego transportu, jeśli jest obsługiwana (np. powiadomienia push mobilne, SMTP, Telegram, Gotify, ntfy)."
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Oznacz jako przeczytane",
+            "fields": {
+                "notification_id": {
+                    "name": "ID powiadomienia"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Potwierdź powiadomienie",
+            "fields": {
+                "notification_id": {
+                    "name": "ID powiadomienia"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Odrzuć powiadomienie",
+            "fields": {
+                "notification_id": {
+                    "name": "ID powiadomienia"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Odrzuć niekrytyczne powiadomienia"
         }
     },
     "config": {

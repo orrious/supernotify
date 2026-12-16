@@ -15,7 +15,9 @@
         "logbook_error": "não conseguiu enviar \"{summary}\"",
         "logbook_notified": "notificou \"{summary}\"",
         "logbook_via": "{message} por {deliveries}",
-        "live_end_unknown": "Terminou, mas o fim não foi comunicado"
+        "live_end_unknown": "Terminou, mas o fim não foi comunicado",
+        "pending_ack": "Confirmar",
+        "pending_dismiss": "Dispensar"
     },
     "entity": {
         "binary_sensor": {
@@ -184,6 +186,24 @@
                 "delivery_control": {
                     "name": "Controlo de entrega",
                     "description": "Nomes de entregas, uma lista deles ou um mapeamento para ajustar cada entrega, como delivery: seria escrito em YAML. É combinado com as entregas escolhidas acima, e uma entrega indicada em ambos fica com a forma daqui."
+                },
+                "persistent": {
+                    "name": "Manter pendente"
+                },
+                "notification_id": {
+                    "name": "ID da notificação"
+                },
+                "pending_for": {
+                    "name": "Destinatário (household ou entidade person)"
+                },
+                "expires_in": {
+                    "name": "Expira após"
+                },
+                "clear_on_read": {
+                    "name": "Confirmar ao ler"
+                },
+                "mobile_ack": {
+                    "name": "Adicionar botões móveis"
                 }
             },
             "sections": {
@@ -198,6 +218,9 @@
                 "advanced": {
                     "name": "Avançado",
                     "description": "Botões de ação para notificações, formatação HTML, rastreamento de depuração e outras opções menos usadas."
+                },
+                "pending": {
+                    "name": "Notificações pendentes"
                 }
             }
         },
@@ -542,6 +565,42 @@
                     "description": "Só as atividades ao vivo com este dispositivo, este ID, ou ambos - todas se nenhum for indicado"
                 }
             }
+        },
+        "get_pending_notifications": {
+            "name": "Listar notificações pendentes",
+            "fields": {
+                "priority": {
+                    "name": "Prioridade",
+                    "description": "Usada para ativar/desativar entregas e cenários, e mapeada para o próprio sinalizador de prioridade/urgência do transporte subjacente, quando suportado (por exemplo, push móvel, SMTP, Telegram, Gotify, ntfy)."
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Marcar como lida",
+            "fields": {
+                "notification_id": {
+                    "name": "ID da notificação"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Confirmar notificação",
+            "fields": {
+                "notification_id": {
+                    "name": "ID da notificação"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Dispensar notificação",
+            "fields": {
+                "notification_id": {
+                    "name": "ID da notificação"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Dispensar notificações não críticas"
         }
     },
     "config": {

@@ -15,7 +15,9 @@
         "logbook_error": "kon \"{summary}\" niet verzenden",
         "logbook_notified": "heeft \"{summary}\" gemeld",
         "logbook_via": "{message} (via {deliveries})",
-        "live_end_unknown": "Geëindigd, maar het einde is niet gemeld"
+        "live_end_unknown": "Geëindigd, maar het einde is niet gemeld",
+        "pending_ack": "Bevestigen",
+        "pending_dismiss": "Negeren"
     },
     "entity": {
         "binary_sensor": {
@@ -184,6 +186,24 @@
                 "delivery_control": {
                     "name": "Bezorgingsbeheer",
                     "description": "Bezorgingsnamen, een lijst daarvan of een mapping om elke bezorging af te stemmen, zoals delivery: in YAML geschreven zou worden. Samengevoegd met de hierboven gekozen bezorgingen; een bezorging die in beide staat, krijgt de vorm van hier."
+                },
+                "persistent": {
+                    "name": "Open laten"
+                },
+                "notification_id": {
+                    "name": "Meldings-ID"
+                },
+                "pending_for": {
+                    "name": "Ontvanger (household of person-entiteit)"
+                },
+                "expires_in": {
+                    "name": "Verloopt na"
+                },
+                "clear_on_read": {
+                    "name": "Bevestigen bij lezen"
+                },
+                "mobile_ack": {
+                    "name": "Mobiele knoppen toevoegen"
                 }
             },
             "sections": {
@@ -198,6 +218,9 @@
                 "advanced": {
                     "name": "Geavanceerd",
                     "description": "Actieknoppen voor meldingen, HTML-opmaak, debug-tracering en andere minder gebruikte opties."
+                },
+                "pending": {
+                    "name": "Openstaande meldingen"
                 }
             }
         },
@@ -542,6 +565,42 @@
                     "description": "Alleen de live-activiteiten met dit apparaat, dit kenmerk, of beide - alle als geen van beide is opgegeven"
                 }
             }
+        },
+        "get_pending_notifications": {
+            "name": "Openstaande meldingen tonen",
+            "fields": {
+                "priority": {
+                    "name": "Prioriteit",
+                    "description": "Gebruikt om bezorgingen en scenario's in/uit te schakelen, en indien ondersteund toegewezen aan de eigen prioriteits-/urgentievlag van het onderliggende transport (bijv. mobiele push, SMTP, Telegram, Gotify, ntfy)."
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Als gelezen markeren",
+            "fields": {
+                "notification_id": {
+                    "name": "Meldings-ID"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Melding bevestigen",
+            "fields": {
+                "notification_id": {
+                    "name": "Meldings-ID"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Melding negeren",
+            "fields": {
+                "notification_id": {
+                    "name": "Meldings-ID"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Niet-kritieke meldingen negeren"
         }
     },
     "config": {
