@@ -43,11 +43,11 @@ Personal reminders are visible to the matching user. Requests without a matching
 
 ## Personal reminders on shared speakers
 
-For a Dot used by several people, Supernotify can ask [Voice Match Speaker](https://github.com/dcshoes23/ha-voice-match-speaker) who spoke **this sentence**. The mapping belongs to the person and works across satellites.
+For a Dot used by several people, Supernotify can ask [Voice Match Speaker](https://github.com/orrious/ha-voice-match-speaker/releases/tag/0.3.0-beta.1) who spoke **this sentence**. The mapping belongs to the person and works across satellites.
 
 1. Enroll each voice in Wyoming Voice Match and enable `TAG_SPEAKER=true`. Keep Whisper downstream. The standard proxy works without a pairing key.
-2. Install Voice Match Speaker through HACS. Select your Wyoming STT source and a downstream conversation agent. Its setup requires an agent other than Home Assistant's built-in agent. A local agent works.
-3. Select the Voice Match Speaker speech-to-text wrapper for the assistant used by the Dots. Enable **Built-in agent sentences** in Supernotify. If using the conversation wrapper, enable **Prefer handling commands locally**.
+2. Add `https://github.com/orrious/ha-voice-match-speaker` to HACS as a custom integration repository, enable beta versions and install **0.3.0-beta.1**. Restart Home Assistant. Add Voice Match Speaker and select your Wyoming STT source and **Home Assistant (built-in)**.
+3. Select Voice Match Speaker for speech-to-text on the assistant used by the Dots. Keep **Home Assistant** as the conversation agent and enable **Built-in agent sentences** in Supernotify. No additional LLM is required.
 4. Edit the Supernotify recipient for `person.alice`. Set **Voice Match Speaker** to the exact, case-sensitive enrolled label, for example `alice_office`. Clear the field to opt out. The equivalent recipient entry for YAML import is
 
     ```yaml
