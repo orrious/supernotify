@@ -7,6 +7,7 @@ conversation trigger does. English and Italian for now, and switched on in the o
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import logging
 import re
@@ -19,6 +20,7 @@ from homeassistant.helpers.trigger import async_initialize_triggers, async_valid
 from homeassistant.util import dt as dt_util
 
 from . import DOMAIN
+from .const import PRIORITY_CRITICAL
 from .model import CommandType, GlobalTargetType, QualifiedTargetType, RecipientType, SuppressionReason, TargetType
 from .schema import EnvelopeOutcome
 
@@ -192,13 +194,22 @@ async def async_register_sentences(hass: HomeAssistant, engine: SupernotifyEngin
     async def action(run_variables: dict[str, Any], _context: HAContext | None = None) -> ScriptRunResult:
         trigger: dict[str, Any] = run_variables["trigger"]
         language, _, command = str(trigger["id"]).rpartition(".")
+        shared = bool(trigger.get("satellite_id") or trigger.get("device_id"))
+        speaker = None
+        if (
+            shared
+            and (command.startswith("pending_") or command == "last")
+            and any(r.voice_match_speaker for r in engine.inbox.people.people.values())
+        ):
+            speaker = await _lookup_speaker(hass, trigger.get("sentence"))
         response = await async_respond(
             engine,
             command,
             trigger.get("slots", {}),
             _requester(trigger),
             language or DEFAULT_LANGUAGE,
-            shared=bool(trigger.get("satellite_id") or trigger.get("device_id")),
+            shared=shared,
+            speaker=speaker,
         )
         return ScriptRunResult(conversation_response=response, service_response=None, variables={})
 
@@ -221,6 +232,22 @@ def _log(level: int, msg: str, **kwargs: Any) -> None:
     _LOGGER.log(level, "SUPERNOTIFY Sentences: %s", msg, **kwargs)
 
 
+async def _lookup_speaker(hass: HomeAssistant, sentence: str | None) -> str | None:
+    """Use the exact request text, never a slot, agent suggestion or last-speaker sensor."""
+    if not sentence or not hass.services.has_service("voice_match_speaker", "lookup"):
+        return None
+    try:
+        async with asyncio.timeout(2):
+            result = await hass.services.async_call(
+                "voice_match_speaker", "lookup", {"sentence": sentence}, blocking=True, return_response=True
+            )
+    except Exception:
+        _LOGGER.warning("SUPERNOTIFY Speaker lookup unavailable, using household reminders only")
+        return None
+    speaker = result.get("speaker") if isinstance(result, dict) else None
+    return speaker if isinstance(speaker, str) and speaker else None
+
+
 def _requester(trigger: dict[str, Any]) -> HAContext:
     """The context of the conversation, so notifications and snoozes are linked to who asked"""
     context: dict[str, Any] = (trigger.get("user_input") or {}).get("context") or {}
@@ -235,16 +262,22 @@ async def async_respond(
     language: str = DEFAULT_LANGUAGE,
     *,
     shared: bool = False,
+    speaker: str | None = None,
 ) -> str:
     """Carry out a command, returning what to say back in the language of the sentence"""
     voice = Voice(language, await engine.context.hass_api.translations("common", language))
     if command == "notify":
         return await _notify(engine, str(slots.get("name", "")), str(slots.get("message", "")), context, voice)
-    if command.startswith("pending_"):
-        return _pending(engine, command, str(slots.get("name", "")), None if shared else context, voice)
-    if command == "last":
+    if command.startswith("pending_") or command == "last":
+        people = engine.inbox.people
+        # A satellite's account can belong to someone other than the speaker.
+        person = (
+            people.person_id_for_speaker(speaker or "") if shared else people.person_id_for_user_id(context.user_id)
+        )
+        if command.startswith("pending_"):
+            return _pending(engine, command, str(slots.get("name", "")), person, voice)
         last = engine.last_notification
-        if last and not engine.inbox.can_access(last.pending_for, None if shared else context):
+        if last and last.pending_for and last.pending_for != person:
             return voice.say("no_last")
         return _last(engine, voice)
     if command == "help":
@@ -451,10 +484,10 @@ def _why_not_sent(notification: Notification, voice: Voice) -> str:
     return ""
 
 
-def _pending(engine: SupernotifyEngine, command: str, name: str, context: HAContext | None, voice: Voice) -> str:
+def _pending(engine: SupernotifyEngine, command: str, name: str, person: str | None, voice: Voice) -> str:
     """Read only the current audience. Never guess when spoken names coincide."""
     inbox = engine.inbox
-    items = inbox.visible(context, "critical" if command == "pending_critical" else None)
+    items = inbox.visible_for(person, "critical" if command == "pending_critical" else None)
     if not items:
         return voice.say("pending_empty")
     if command == "pending_count":
@@ -473,7 +506,7 @@ def _pending(engine: SupernotifyEngine, command: str, name: str, context: HACont
         inbox.change(items, "read")
         return response
     if command == "pending_clear_all":
-        eligible = inbox.clearable(context)
+        eligible = [item for item in items if item.priority != PRIORITY_CRITICAL]
         inbox.change(eligible, "dismissed")
         return voice.say("pending_cleared", count=len(eligible), remaining=len(items) - len(eligible))
     matches = [item for item in items if item.matches(name)]

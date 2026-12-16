@@ -175,6 +175,7 @@ from .const import (
     CONF_URI,
     CONF_URI_TEMPLATE,
     CONF_USER_ID,
+    CONF_VOICE_MATCH_SPEAKER,
     CONF_VOICE_OCCUPANCY,
     CONF_WAIT,
     CONF_WHEN,
@@ -469,6 +470,7 @@ RECIPIENT_SCHEMA = vol.All(
     vol.Schema({
         vol.Optional(CONF_PERSON): cv.entity_id,
         vol.Optional(CONF_USER_ID): cv.string,
+        vol.Optional(CONF_VOICE_MATCH_SPEAKER): cv.string,
         vol.Optional(CONF_ALIAS): cv.string,
         vol.Optional(CONF_EMAIL): cv.string,
         vol.Optional(CONF_ENABLED, default=True): cv.boolean,

@@ -37,9 +37,40 @@ data:
 
 An untargeted reminder defaults to `household`. Any household request can read or clear it. For explicit delivery targets, supply `pending_for` to choose the audience deliberately.
 
-Use `pending_for: person.alice` for a configured recipient linked to a Home Assistant user. Without an explicit target this also targets Alice. An explicit delivery target controls initial delivery independently. Check your routing, especially for shared speakers. An active ID cannot switch audiences.
+Use `pending_for: person.alice` for a configured person. Link their Home Assistant user for account-based access. Without an explicit target this also targets Alice. An explicit delivery target controls initial delivery independently. Check your routing, especially for shared speakers. An active ID cannot switch audiences.
 
-Personal reminders are visible to the matching user. Requests without a matching user, including unattended automations, see household items only. Assist requests with a satellite or device ID are treated as shared, even when a user ID is present. Avoid connecting a shared client that omits device identity using a personal account. Personal titles and messages are omitted from lifecycle events. IDs and recipient entity IDs remain visible, so keep sensitive information out of IDs. Home Assistant administrators, traces, delivery channels and storage may still have access to the original content.
+Personal reminders are visible to the matching user. Requests without a matching user, including unattended automations, see household items only. Assist requests with a satellite or device ID ignore the device account for pending notifications. They see household items unless you configure speaker matching below. Avoid connecting a shared client that omits device identity using a personal account. Personal titles and messages are omitted from lifecycle events. IDs and recipient entity IDs remain visible, so keep sensitive information out of IDs. Home Assistant administrators, traces, delivery channels and storage may still have access to the original content.
+
+## Personal reminders on shared speakers
+
+For a Dot used by several people, Supernotify can ask [Voice Match Speaker](https://github.com/dcshoes23/ha-voice-match-speaker) who spoke **this sentence**. The mapping belongs to the person and works across satellites.
+
+1. Enroll each voice in Wyoming Voice Match and enable `TAG_SPEAKER=true`. Keep Whisper downstream. The standard proxy works without a pairing key.
+2. Install Voice Match Speaker through HACS. Select your Wyoming STT source and a downstream conversation agent. Its setup requires an agent other than Home Assistant's built-in agent. A local agent works.
+3. Select the Voice Match Speaker speech-to-text wrapper for the assistant used by the Dots. Enable **Built-in agent sentences** in Supernotify. If using the conversation wrapper, enable **Prefer handling commands locally**.
+4. Edit the Supernotify recipient for `person.alice`. Set **Voice Match Speaker** to the exact, case-sensitive enrolled label, for example `alice_office`. Clear the field to opt out. The equivalent recipient entry for YAML import is
+
+    ```yaml
+    recipients:
+      - person: person.alice
+        voice_match_speaker: alice_office
+    ```
+
+5. Send a test reminder using the action below. Ask “Do I have any notifications?” and “Read my notifications” from two Dots. Try another speaker before saying “Clear the library notification”.
+
+    ```yaml
+    action: supernotify.notify
+    data:
+      persistent: true
+      notification_id: alice_library
+      pending_for: person.alice
+      title: Library
+      message: Your library book is ready.
+    ```
+
+A unique match includes household reminders and that person's reminders, even for a person without a login. **Clear my notifications** clears both groups for everyone who can see those items, except critical alerts. An unknown, ambiguous, missing or disabled mapping gives household access only. A proxy configured to reject unknown speakers can stop the request before Assist runs.
+
+Voice recognition can make mistakes or accept recordings. Anyone nearby can hear the response. Use this only for reminders suitable for the room. Supernotify never uses a spoken name or an AI-supplied identity to select a personal inbox. This mapping applies to built-in pending commands and the last notification check. It leaves AI tools, account-based actions, delivery routing and snoozes unchanged.
 
 ## Ask Assist
 

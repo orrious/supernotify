@@ -1,11 +1,14 @@
 """The pending notification lifecycle through the actual Home Assistant actions."""
 
+import asyncio
 import datetime as dt
+from contextvars import ContextVar
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.core import Context, Event, HomeAssistant, callback
+from homeassistant.core import Context, Event, HomeAssistant, ServiceCall, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.supernotify.sentences import async_respond
@@ -185,3 +188,66 @@ def test_sentence_matches() -> None:
             assert result and result.intent.name == command
             if command == "pending_clear_one":
                 assert result.entities["name"].value in ("laundry", "bucato")
+
+
+async def test_shared_voice_requests(hass: HomeAssistant) -> None:
+    initialize = AsyncMock(return_value=lambda: None)
+    with (
+        patch("custom_components.supernotify.sentences.async_validate_trigger_config", AsyncMock()),
+        patch("custom_components.supernotify.sentences.async_initialize_triggers", initialize),
+    ):
+        engine, _ = await _setup(hass, sentence_commands=True)
+    action = initialize.call_args.args[2]
+    inbox = engine.inbox
+    jey = inbox.people.people["person.jey_burrows"]
+    bob = inbox.people.people["person.bob"]
+    jey.voice_match_speaker = "office"
+    bob.voice_match_speaker = "studio"
+    for key, person in [("laundry", "household"), ("post", jey.entity_id), ("parcel", bob.entity_id)]:
+        await call(hass, "notify", message=key, notification_id=key, persistent=True, pending_for=person)
+
+    current: ContextVar[str | None] = ContextVar("test_speaker")
+    sentences: list[str] = []
+
+    async def lookup(call: ServiceCall) -> dict[str, str | None]:
+        sentences.append(call.data["sentence"])
+        await asyncio.sleep(0)
+        if current.get() == "failure":
+            raise ServiceValidationError("unavailable")
+        return {"speaker": current.get()}
+
+    async def ask(profile: str | None, command: str = "pending_read", name: str = "") -> str:
+        current.set(profile)
+        result = await action({
+            "trigger": {
+                "id": f"en.{command}",
+                "sentence": "Read my notifications!",
+                "slots": {"name": name},
+                "satellite_id": "assist_satellite.kitchen",
+                "user_input": {"context": {"user_id": JEY_USER_ID}},
+            }
+        })
+        return str(result.conversation_response)
+
+    assert await ask("office") == "laundry"
+    hass.services.async_register("voice_match_speaker", "lookup", lookup, supports_response=SupportsResponse.ONLY)
+    first, second = await asyncio.gather(ask("office"), ask("studio"))
+    assert sentences == ["Read my notifications!"] * 2
+    assert "post" in first and "laundry" in first and "parcel" not in first
+    assert "parcel" in second and "laundry" in second and "post" not in second
+    assert "2" in await ask("studio", "pending_count")
+    assert "parcel" in await ask("studio", "last")
+    assert "parcel" not in await ask("office", "last")
+    for profile in (None, "failure", "Bob", "STUDIO"):
+        assert await ask(profile) == "laundry"
+    jey.voice_match_speaker = "studio"
+    assert await ask("studio") == "laundry"
+    jey.voice_match_speaker = "office"
+    bob.enabled = False
+    assert await ask("studio") == "laundry"
+    bob.enabled = True
+    await ask("office", "pending_ack", "parcel")
+    await ask("office", "pending_clear_all")
+    assert set(inbox.items) == {"parcel"}
+    await ask("studio", "pending_clear_one", "parcel")
+    assert not inbox.items

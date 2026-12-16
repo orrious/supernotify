@@ -122,6 +122,10 @@ class Inbox:
 
     def visible(self, context: Context | None, priority: str | None = None) -> list[Pending]:
         person = self.people.person_id_for_user_id(context.user_id) if context else None
+        return self.visible_for(person, priority)
+
+    def visible_for(self, person: str | None, priority: str | None = None) -> list[Pending]:
+        """Household reminders plus those addressed to the resolved recipient."""
         items = [
             item
             for item in self.items.values()

@@ -44,6 +44,7 @@ from .const import (
     CONF_PHONE_NUMBER,
     CONF_SEND_WHEN_IDLE,
     CONF_USER_ID,
+    CONF_VOICE_MATCH_SPEAKER,
     OCCUPANCY_ALL,
     OCCUPANCY_ALL_IN,
     OCCUPANCY_ALL_OUT,
@@ -195,6 +196,7 @@ class Recipient:
         self.email: str | None = config.get(CONF_EMAIL)
         self.phone_number: str | None = config.get(CONF_PHONE_NUMBER)
         self.user_id: str | None = config.get(CONF_USER_ID)
+        self.voice_match_speaker: str = config.get(CONF_VOICE_MATCH_SPEAKER, "").strip()
         # A recipient normally is a native HA Person, but CONF_PERSON is optional - a household
         # that only sets up Users (no Person records) still has a working, addressable recipient
         # via CONF_USER_ID alone. entity_id is then a synthetic, never-registered id (`user.<name>`
@@ -571,6 +573,16 @@ class PeopleRegistry:
         """The one recipient called this, by full name, alias or unique first name"""
         named: list[Recipient] = self.people_named(name)
         return named[0].entity_id if len(named) == 1 else None
+
+    def person_id_for_speaker(self, speaker: str) -> str | None:
+        """Only an explicit, unique enrolled label can select a personal inbox."""
+        matches = [r for r in self.people.values() if speaker and r.voice_match_speaker == speaker]
+        if len(matches) != 1:
+            return None
+        recipient = matches[0]
+        if not recipient.enabled or not recipient.has_person or not self.hass_api.get_state(recipient.entity_id):
+            return None
+        return recipient.entity_id
 
     def person_id_for_user_id(self, user_id: str | None) -> str | None:
         for recipient in self.people.values():

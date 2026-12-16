@@ -22,7 +22,7 @@ Store current records with Home Assistant Store and schedule one timer for the e
 
 ## Access and compatibility
 
-The built-in conversation agent, optional AI action tool, Companion buttons and service calls operate on the same audience-filtered records. Shared devices see household records. Private event payloads omit content. Bulk dismissal protects critical alerts. Existing senders need no changes. Delivery retries, snoozes and receipt tracking keep their existing meaning.
+The built-in conversation agent, optional AI action tool, Companion buttons and service calls operate on the same audience-filtered records. Shared devices see household records by default. Local Assist commands may also include one person's records when Voice Match Speaker returns a unique, explicitly mapped label for that request. The mapping grants no Home Assistant account privileges. Private event payloads omit content. Bulk dismissal protects critical alerts. Existing senders need no changes. Delivery retries, snoozes and receipt tracking keep their existing meaning.
 
 ## Questions for review
 

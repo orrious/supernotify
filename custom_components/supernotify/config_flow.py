@@ -126,6 +126,7 @@ from .const import (
     CONF_TRANSPORT,
     CONF_TTL,
     CONF_USER_ID,
+    CONF_VOICE_MATCH_SPEAKER,
     CONF_VOICE_OCCUPANCY,
     DEFAULT_INCLUSION_VALUES,
     INCLUSION_VALUES,
@@ -753,7 +754,7 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             if not errors:
                 # the alias is who someone that isn't a Home Assistant user is, so can't be left blank
                 has_user = CONF_PERSON in self._recipient or CONF_USER_ID in self._recipient
-                for key in (CONF_ALIAS, CONF_EMAIL, CONF_PHONE_NUMBER):
+                for key in (CONF_ALIAS, CONF_EMAIL, CONF_PHONE_NUMBER, CONF_VOICE_MATCH_SPEAKER):
                     if user_input.get(key):
                         self._recipient[key] = user_input[key]
                     elif key != CONF_ALIAS or has_user:
@@ -787,6 +788,7 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         }
         schema = vol.Schema({
             vol.Optional(CONF_ALIAS): TextSelector(),
+            **({vol.Optional(CONF_VOICE_MATCH_SPEAKER): TextSelector()} if CONF_PERSON in self._recipient else {}),
             vol.Optional(CONF_EMAIL): TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL)),
             vol.Optional(CONF_PHONE_NUMBER): TextSelector(TextSelectorConfig(type=TextSelectorType.TEL)),
             vol.Optional(CONF_ENABLED, default=True): cv.boolean,
@@ -802,6 +804,7 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         })
         suggested = {
             CONF_ALIAS: self._recipient.get(CONF_ALIAS),
+            CONF_VOICE_MATCH_SPEAKER: self._recipient.get(CONF_VOICE_MATCH_SPEAKER),
             CONF_EMAIL: self._recipient.get(CONF_EMAIL),
             CONF_PHONE_NUMBER: self._recipient.get(CONF_PHONE_NUMBER),
             CONF_ENABLED: self._recipient.get(CONF_ENABLED, True),
