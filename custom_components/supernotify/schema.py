@@ -37,6 +37,7 @@ from homeassistant.helpers.typing import TemplateVarsType
 from custom_components.supernotify import ARCHIVE_DIR, MEDIA_DIR, TEMPLATE_DIR
 
 from .compat import vol
+from .echomuse import CONF_ECHOMUSE, ROUTE
 from .const import (
     ACTION_LEVEL_ACTION,
     ACTION_LEVEL_NOTIFICATION,
@@ -471,6 +472,7 @@ RECIPIENT_SCHEMA = vol.All(
         vol.Optional(CONF_PERSON): cv.entity_id,
         vol.Optional(CONF_USER_ID): cv.string,
         vol.Optional(CONF_VOICE_MATCH_SPEAKER): cv.string,
+        vol.Optional(CONF_ECHOMUSE): ROUTE,
         vol.Optional(CONF_ALIAS): cv.string,
         vol.Optional(CONF_EMAIL): cv.string,
         vol.Optional(CONF_ENABLED, default=True): cv.boolean,

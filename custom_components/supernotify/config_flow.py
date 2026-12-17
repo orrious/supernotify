@@ -66,6 +66,7 @@ from homeassistant.util import slugify
 
 from . import ARCHIVE_DIR, DOMAIN, MEDIA_DIR, TEMPLATE_DIR
 from .compat import vol
+from .echomuse import CONF_ECHOMUSE, OFF, recipient_fields, validate_route
 from .const import (
     ATTR_CUSTOM_TARGET,
     ATTR_DUPE_POLICY_MT,
@@ -740,7 +741,11 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
         """How to reach the recipient, and which of their mobile devices to use"""
         errors: dict[str, str] = {}
         devices = self._mobile_device_options()
+        saved = self._recipient.get(CONF_ECHOMUSE, {})
         if user_input is not None:
+            route = user_input.get(CONF_ECHOMUSE, saved)
+            if not validate_route(self.hass, route, saved):
+                errors["base"] = "invalid_echomuse"
             try:
                 target = target_from_fields(user_input.get(CONF_TARGET), user_input.get(ATTR_CUSTOM_TARGET))
             except vol.Invalid:
@@ -752,6 +757,10 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             except vol.Invalid:
                 errors["base"] = "invalid_delivery"
             if not errors:
+                if route.get("controller", OFF) == OFF:
+                    self._recipient.pop(CONF_ECHOMUSE, None)
+                else:
+                    self._recipient[CONF_ECHOMUSE] = route
                 # the alias is who someone that isn't a Home Assistant user is, so can't be left blank
                 has_user = CONF_PERSON in self._recipient or CONF_USER_ID in self._recipient
                 for key in (CONF_ALIAS, CONF_EMAIL, CONF_PHONE_NUMBER, CONF_VOICE_MATCH_SPEAKER):
@@ -797,6 +806,7 @@ class RecipientSubentryFlow(ConfigSubentryFlow):
             vol.Optional(CONF_SEND_WHEN_IDLE): SelectSelector(SelectSelectorConfig(options=devices, multiple=True)),
             vol.Optional(CONF_TARGET): TargetSelector(),
             vol.Optional(ATTR_CUSTOM_TARGET): TextSelector(TextSelectorConfig(multiple=True)),
+            **(recipient_fields(self.hass, saved) if CONF_PERSON in self._recipient else {}),
             vol.Optional(SECTION_DELIVERY_OVERRIDES): section(
                 vol.Schema({vol.Optional(CONF_DELIVERY): ObjectSelector()}),
                 {"collapsed": not (self._recipient.get(CONF_DELIVERY) or errors.get("base"))},

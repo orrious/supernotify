@@ -90,6 +90,28 @@ A unique match includes household reminders and that person's reminders, even fo
 
 Voice recognition can make mistakes or accept recordings. Anyone nearby can hear the response. Use this only for reminders suitable for the room. Supernotify never uses a spoken name or an AI-supplied identity to select a personal inbox. This mapping applies to built-in pending commands and the last notification check. It leaves AI tools, account-based actions, delivery routing and snoozes unchanged.
 
+## Private EchoMuse indicators
+
+Open **Supernotify → Recipients**, edit a person and expand **EchoMuse**.
+Choose a controller from the searchable list, select **All Dots** or one or
+more named Dots, then choose **Private notification color** and save.
+Remove a Dot from the selection to stop showing the color there. Choose
+**Disabled** to remove the link. Each recipient can have a different color.
+
+This optional section appears when Home Assistant has an EchoMuse controller
+registered through ESPHome. Use a controller supporting the private ring
+action. Individual Dots must be registered at the same host as the controller.
+All Dots also includes compatible Dots that join later. Bluetooth proxies
+are excluded.
+
+Only pending personal messages light the selected Dots. Multiple messages
+for one person keep the color active until none are pending. Snoozed copies
+return at their due time. A read message stays visible until acknowledged
+unless it has `clear_on_read: true`. Household notifications remain separate.
+A shared Dot cycles visible colors silently. Anyone nearby can see this
+indicator. Only destination addresses and colors are sent to EchoMuse.
+Voice Match Speaker is configured separately for reading private messages.
+
 ## Ask Assist
 
 Enable **Built-in agent sentences** in [Assist settings](assist.md). English and Italian work locally. In English, “Check my notification” and “Check my notifications” both count active messages without marking them read or acknowledging them.

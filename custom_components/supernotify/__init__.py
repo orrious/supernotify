@@ -333,6 +333,7 @@ def _async_remove_legacy_default_entities(hass: HomeAssistant) -> None:
 async def async_setup_entry(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> bool:
     from .actions import async_describe_configured_names
     from .const import CONF_LLM_TOOLS, CONF_SENTENCE_COMMANDS
+    from .echomuse import attach as attach_echomuse
     from .engine import build_supernotify_engine
     from .notification import set_version
     from .notify import SuperNotificationService
@@ -374,6 +375,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SupernotifyConfigEntry) 
     # The supernotify.* actions only act once setup is complete and the entry is loaded, so after
     # the counter sensors have restored their last values, and nothing is counted before then and lost
     await async_describe_configured_names(hass, engine)
+    attach_echomuse(hass, entry)
 
     if entry.options.get(CONF_LLM_TOOLS, {}).get(CONF_SENTENCE_COMMANDS):
         from .sentences import async_register_sentences

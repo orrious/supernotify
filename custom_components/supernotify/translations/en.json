@@ -1227,6 +1227,19 @@
                         "custom_target": "Targets the selector can't pick, one per line - an e-mail address, a phone number, or category:value, such as telegram_chat_id:12345. The categories are: {categories}"
                     },
                     "sections": {
+                        "echomuse": {
+                            "name": "EchoMuse",
+                            "data": {
+                                "controller": "EchoMuse Controller",
+                                "dots": "Dots",
+                                "color": "Private notification color"
+                            },
+                            "data_description": {
+                                "controller": "Choose a controller to show a silent light while this person has pending notifications.",
+                                "dots": "Select All Dots or choose one or more Dots on this controller.",
+                                "color": "Only the color is shown. Anyone nearby can see it."
+                            }
+                        },
                         "delivery_overrides": {
                             "name": "Advanced - Delivery Overrides",
                             "data": {
@@ -1241,6 +1254,7 @@
             },
             "error": {
                 "person_or_user_required": "Choose a person or a user, or give a name",
+                "invalid_echomuse": "Choose a controller, a visible color and either All Dots or individual Dots on that controller.",
                 "invalid_custom_target": "A custom target isn't an e-mail address, a phone number, or category:value with a valid value for its category",
                 "invalid_delivery": "Each change needs a delivery name, and only enabled, target and data, where data can't use a key Supernotify reserves"
             },

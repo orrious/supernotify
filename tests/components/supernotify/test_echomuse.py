@@ -1,0 +1,76 @@
+"""Recipient light settings, discovery, and pending state projection."""
+
+from types import SimpleNamespace as NS
+from unittest.mock import patch
+
+
+from custom_components.supernotify import echomuse as em
+from custom_components.supernotify.schema import vol
+
+CONTROLLER = "02ec00000001"
+OFFICE = "02ec00000002"
+KITCHEN = "02ec00000003"
+COLOR = [0, 255, 255]
+
+
+def test_choices_and_target_validation() -> None:
+    with patch.object(em, "discover", return_value=({}, {})):
+        assert not em.recipient_fields(None, {})
+    dots = {OFFICE: ("Office", CONTROLLER), KITCHEN: ("Kitchen", CONTROLLER)}
+    with patch.object(em, "discover", return_value=({CONTROLLER: "Home"}, dots)):
+        for selected in [[OFFICE], [OFFICE, KITCHEN], [KITCHEN], ["*"]]:
+            route = {"controller": CONTROLLER, "dots": selected, "color": COLOR}
+            fields = vol.Schema(em.recipient_fields(None, {}))
+            assert fields({"echomuse": route})["echomuse"] == route
+            assert em.validate_route(None, route, {})
+            assert em.ROUTE(route) == route
+            assert vol.Schema(em.recipient_fields(None, route))({"echomuse": {}})["echomuse"] == route
+        for invalid in [[], ["*", OFFICE], ["020000000099"]]:
+            assert not em.validate_route(None, {**route, "dots": invalid}, {})
+        assert not em.validate_route(None, {**route, "color": [0, 0, 0]}, {})
+        assert em.validate_route(None, {"controller": "off"}, route)
+
+
+def test_only_pending_personal_colors() -> None:
+    route = {"controller": CONTROLLER, "dots": [OFFICE, KITCHEN], "color": COLOR}
+    person = "person.example"
+    sub = NS(subentry_type="recipient", data={"person": person, "echomuse": route})
+    items = {0: NS(person=None, status="pending"), 1: NS(person=person, status="snoozed")}
+    recipient = NS(enabled=True)
+    inbox = NS(items=items, people=NS(people={person: recipient}))
+    entry = NS(subentries={"one": sub}, runtime_data=NS(inbox=inbox))
+    assert em.snapshots(entry) == {}
+    items[1].status = "pending"
+    items[2] = NS(person=person, status="pending")
+    assert em.snapshots(entry) == {CONTROLLER: {OFFICE: [COLOR], KITCHEN: [COLOR]}}
+    route["dots"] = ["*"]
+    del items[1]
+    assert em.snapshots(entry) == {CONTROLLER: {"*": [COLOR]}}
+    recipient.enabled = False
+    assert em.snapshots(entry) == {}
+    recipient.enabled = True
+    del items[2]
+    assert em.snapshots(entry) == {}
+
+
+def test_discovery_excludes_proxies_and_other_hosts() -> None:
+    def node(mac: str, host: str, name: str, model: str) -> NS:
+        return NS(
+            unique_id=mac,
+            data={"host": host},
+            entry_id=NS(name=name, model=model, manufacturer="EchoMuse", name_by_user=None, disabled_by=None),
+            disabled_by=None,
+        )
+
+    nodes = [
+        node(CONTROLLER, "home", "EchoMuse Controller", "Controller"),
+        node(OFFICE, "home", "Office Voice Assistant", "Echo Dot Gen 2"),
+        node(KITCHEN, "away", "Kitchen Voice Assistant", "Echo Dot Gen 2"),
+        node("02ec00000004", "home", "Office BT Proxy", "Echo Dot Gen 2"),
+    ]
+    hass = NS(config_entries=NS(async_entries=lambda domain: nodes))
+    with (
+        patch.object(em.dr, "async_get"),
+        patch.object(em.dr, "async_entries_for_config_entry", side_effect=lambda _, d: [d]),
+    ):
+        assert em.discover(hass) == ({CONTROLLER: "EchoMuse Controller (home)"}, {OFFICE: ("Office", CONTROLLER)})
