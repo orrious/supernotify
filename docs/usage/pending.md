@@ -92,7 +92,7 @@ Voice recognition can make mistakes or accept recordings. Anyone nearby can hear
 
 ## Private EchoMuse indicators
 
-Open **Supernotify → Recipients**, edit a person and expand **EchoMuse**.
+Open **Supernotify → Recipients**, edit a person and expand **EchoMuse — Private indicators**.
 Choose a controller from the searchable list, select **All Dots** or one or
 more named Dots, then choose **Private notification color** and save.
 Remove a Dot from the selection to stop showing the color there. Choose

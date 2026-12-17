@@ -1228,14 +1228,14 @@
                     },
                     "sections": {
                         "echomuse": {
-                            "name": "EchoMuse",
+                            "name": "EchoMuse — Private indicators",
                             "data": {
                                 "controller": "EchoMuse Controller",
                                 "dots": "Dots",
                                 "color": "Private notification color"
                             },
                             "data_description": {
-                                "controller": "Choose a controller to show a silent light while this person has pending notifications.",
+                                "controller": "Choose a controller to show a silent light while this person has pending private notifications.",
                                 "dots": "Select All Dots or choose one or more Dots on this controller.",
                                 "color": "Only the color is shown. Anyone nearby can see it."
                             }
