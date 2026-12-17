@@ -92,7 +92,7 @@ Voice recognition can make mistakes or accept recordings. Anyone nearby can hear
 
 ## Ask Assist
 
-Enable **Built-in agent sentences** in [Assist settings](assist.md). English and Italian work locally.
+Enable **Built-in agent sentences** in [Assist settings](assist.md). English and Italian work locally. In English, “Check my notification” and “Check my notifications” both count active messages without marking them read or acknowledging them.
 
 | English | Italian | Result |
 | --- | --- | --- |

@@ -33,6 +33,16 @@ JEY_USER_ID = "jey-user-id"
 TRANSLATIONS_DIR = Path(__file__).parents[3] / "custom_components" / "supernotify" / "translations"
 
 
+@pytest.mark.parametrize("phrase", ["Check my notification", "Check my notifications"])
+def test_check_notifications_only_counts(phrase: str) -> None:
+    matches = [
+        command
+        for command, templates in SENTENCES["en"].items()
+        if any(is_match(phrase, parse_sentence(template)) is not None for template in templates)
+    ]
+    assert matches == ["pending_count"]
+
+
 def test_notification_read_forms() -> None:
     """Whisper can drop the plural ending on notification."""
     for command, phrases in {

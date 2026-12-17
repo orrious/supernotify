@@ -97,7 +97,11 @@ SENTENCES: dict[str, dict[str, list[str]]] = {
             "(unsnooze|unmute|resume) [all] [my] notifications for {tag}",
             "turn [all] [my] notifications for {tag} back on",
         ],
-        "pending_count": ["do I have [any] [pending] notifications", "how many [pending] notifications do I have"],
+        "pending_count": [
+            "do I have [any] [pending] notifications",
+            "how many [pending] notifications do I have",
+            "check my (notification|notifications)",
+        ],
         "pending_read": ["read [all] [my] [pending] (notification|notifications)"],
         "pending_critical": ["read [my] critical (notification|notifications)"],
         "pending_clear_one": ["(clear|dismiss) [the] {name} notification"],
