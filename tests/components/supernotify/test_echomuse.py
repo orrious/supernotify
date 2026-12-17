@@ -38,17 +38,21 @@ def test_only_pending_personal_colors() -> None:
     route = {"controller": CONTROLLER, "dots": [OFFICE, KITCHEN], "color": COLOR}
     person = "person.example"
     sub = NS(subentry_type="recipient", data={"person": person, "echomuse": route})
-    items = {0: NS(person=None, status="pending"), 1: NS(person=person, status="snoozed")}
+    items = {0: NS(person=None, status="pending"), 1: NS(person=person, status="snoozed", priority="medium")}
     recipient = NS(enabled=True)
     inbox = NS(items=items, people=NS(people={person: recipient}))
     entry = NS(subentries={"one": sub}, runtime_data=NS(inbox=inbox))
     assert em.snapshots(entry) == {}
     items[1].status = "pending"
-    items[2] = NS(person=person, status="pending")
-    assert em.snapshots(entry) == {CONTROLLER: {OFFICE: [COLOR], KITCHEN: [COLOR]}}
+    items[2] = NS(person=person, status="pending", priority="medium")
+    medium = {"priority": "medium", "color": COLOR}
+    assert em.snapshots(entry) == {CONTROLLER: {OFFICE: [medium], KITCHEN: [medium]}}
+    assert em.snapshots(entry, priorities=False) == {CONTROLLER: {OFFICE: [COLOR], KITCHEN: [COLOR]}}
+    items[1].priority = "critical"
+    assert em.snapshots(entry)[CONTROLLER][OFFICE] == [{"priority": "critical", "color": COLOR}, medium]
     route["dots"] = ["*"]
     del items[1]
-    assert em.snapshots(entry) == {CONTROLLER: {"*": [COLOR]}}
+    assert em.snapshots(entry) == {CONTROLLER: {"*": [medium]}}
     recipient.enabled = False
     assert em.snapshots(entry) == {}
     recipient.enabled = True

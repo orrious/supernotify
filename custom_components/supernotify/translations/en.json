@@ -1235,9 +1235,9 @@
                                 "color": "Private notification color"
                             },
                             "data_description": {
-                                "controller": "Choose a controller to show a silent light while this person has pending private notifications.",
+                                "controller": "Choose a controller for pending private notifications. EchoMuse controls the ring and sound for each priority.",
                                 "dots": "Select All Dots or choose one or more Dots on this controller.",
-                                "color": "Only the color is shown. Anyone nearby can see it."
+                                "color": "EchoMuse uses this color unless the priority overrides it. Anyone nearby can see the indicator."
                             }
                         },
                         "delivery_overrides": {

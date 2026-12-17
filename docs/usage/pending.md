@@ -108,8 +108,13 @@ Only pending personal messages light the selected Dots. Multiple messages
 for one person keep the color active until none are pending. Snoozed copies
 return at their due time. A read message stays visible until acknowledged
 unless it has `clear_on_read: true`. Household notifications remain separate.
-A shared Dot cycles visible colors silently. Anyone nearby can see this
-indicator. Only destination addresses and colors are sent to EchoMuse.
+Supernotify sends the priority, recipient color and Dot destinations.
+EchoMuse maps Critical, High, Medium, Low and Minimum to the corresponding
+editable notifications. Enable **Override recipient color** on a notification
+to use its own colors for both phases. Equal ranks rotate. Higher ranks take
+precedence. Anyone nearby can see the light and hear any enabled cues.
+A Critical notification can sound an alarm. Older controllers receive
+color-only indicators. No names or message contents are transmitted.
 Voice Match Speaker is configured separately for reading private messages.
 
 ## Ask Assist

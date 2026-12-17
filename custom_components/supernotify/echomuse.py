@@ -17,6 +17,8 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.selector import ColorRGBSelector, SelectSelector, SelectSelectorConfig
 import voluptuous as vol
 
+from .const import PRIORITY_VALUES
+
 if TYPE_CHECKING:
     from homeassistant.core import Event, HomeAssistant
     from . import SupernotifyConfigEntry
@@ -105,11 +107,14 @@ def validate_route(hass: HomeAssistant, route: dict[str, Any], saved: dict[str, 
     )
 
 
-def snapshots(entry: SupernotifyConfigEntry) -> dict[str, dict[str, list[list[int]]]]:
-    """Project pending personal copies to colors. Never send names, IDs or bodies."""
+def snapshots(entry: SupernotifyConfigEntry, *, priorities: bool = True) -> dict[str, dict[str, list[Any]]]:
+    """Send one indicator per pending priority and color, without message or person data."""
     inbox = entry.runtime_data.inbox
-    pending = {item.person for item in inbox.items.values() if item.person and item.status == "pending"}
-    result: dict[str, dict[str, list[list[int]]]] = {}
+    pending: dict[str, set[str]] = {}
+    for item in inbox.items.values():
+        if item.person and item.status == "pending":
+            pending.setdefault(item.person, set()).add(item.priority)
+    result: dict[str, dict[str, list[Any]]] = {}
     for sub in entry.subentries.values():
         if sub.subentry_type != "recipient" or not (route := sub.data.get(CONF_ECHOMUSE)):
             continue
@@ -119,9 +124,13 @@ def snapshots(entry: SupernotifyConfigEntry) -> dict[str, dict[str, list[list[in
             continue
         targets = result.setdefault(route["controller"], {})
         for dot in route["dots"]:
-            colors = targets.setdefault(dot, [])
-            if route["color"] not in colors:
-                colors.append(route["color"])
+            indicators = targets.setdefault(dot, [])
+            for level in reversed(PRIORITY_VALUES):
+                if level not in pending[person]:
+                    continue
+                indicator = {"priority": level, "color": route["color"]} if priorities else route["color"]
+                if indicator not in indicators:
+                    indicators.append(indicator)
     return result
 
 
@@ -135,12 +144,16 @@ def attach(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> None:
         async with lock:
             if stopped:
                 return
-            by_controller = snapshots(entry)
-            for name in list(hass.services.async_services().get("esphome", {})):
-                match = re.fullmatch(r"echomuse_controller_private_rings_([a-f0-9]{12})", name)
+            services = hass.services.async_services().get("esphome", {})
+            for name in list(services):
+                match = re.fullmatch(r"echomuse_controller_private_(rings|priorities)_([a-f0-9]{12})", name)
                 if not match:
                     continue
-                payload = json.dumps(by_controller.get(match[1], {}), separators=(",", ":"))
+                kind, controller = match.groups()
+                if kind == "rings" and f"echomuse_controller_private_priorities_{controller}" in services:
+                    continue
+                by_controller = snapshots(entry, priorities=kind == "priorities")
+                payload = json.dumps(by_controller.get(controller, {}), separators=(",", ":"))
                 try:
                     await hass.services.async_call("esphome", name, {"indicators": payload}, blocking=True)
                 except Exception:
@@ -148,7 +161,9 @@ def attach(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> None:
 
     @callback
     def registered(event: Event) -> None:
-        if event.data.get("domain") == "esphome" and "private_rings_" in event.data.get("service", ""):
+        if event.data.get("domain") == "esphome" and event.data.get("service", "").startswith(
+            "echomuse_controller_private_"
+        ):
             hass.async_create_task(sync())
 
     @callback
