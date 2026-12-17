@@ -50,7 +50,16 @@
         "logbook_error": "failed to send \"{summary}\"",
         "logbook_notified": "notified \"{summary}\"",
         "logbook_via": "{message} via {deliveries}",
-        "live_end_unknown": "Ended, but the end wasn't reported"
+        "live_end_unknown": "Ended, but the end wasn't reported",
+        "pending_ack": "Acknowledge",
+        "pending_dismiss": "Dismiss",
+        "voice_pending_empty": "You have no matching pending notifications.",
+        "voice_pending_count": "You have {count} pending notifications.",
+        "voice_pending_one": "You have one pending notification.",
+        "voice_pending_cleared": "Cleared {count}. You have {remaining} left.",
+        "voice_pending_unclear": "I could not identify a single notification. Nothing was cleared.",
+        "pending_snooze": "Acknowledge & snooze",
+        "voice_pending_snoozed": "Acknowledged and snoozed."
     },
     "entity": {
         "binary_sensor": {
@@ -106,7 +115,7 @@
     "services": {
         "acknowledge": {
             "name": "Acknowledge a notification",
-            "description": "Fire supernotify_acknowledged with the supplied notification ID and optional caller-provided details.",
+            "description": "Publish the acknowledgment and resolve a matching notification for the signed-in recipient. Choose snooze to bring it back later.",
             "fields": {
                 "notification_id": {
                     "name": "Notification ID"
@@ -116,6 +125,12 @@
                 },
                 "source": {
                     "name": "Source"
+                },
+                "snooze": {
+                    "name": "Acknowledge & snooze"
+                },
+                "snooze_for": {
+                    "name": "Override snooze duration"
                 }
             }
         },
@@ -234,6 +249,36 @@
                 "delivery_control": {
                     "name": "Delivery Control",
                     "description": "Delivery names, a list of them, or a mapping to tune each delivery, as delivery: would be written in YAML. Merged with the deliveries chosen above, and a delivery given in both takes its form from here."
+                },
+                "persistent": {
+                    "name": "Keep pending"
+                },
+                "notification_id": {
+                    "name": "Notification ID"
+                },
+                "pending_for": {
+                    "name": "Audience (household or person entity)"
+                },
+                "expires_in": {
+                    "name": "Expires after"
+                },
+                "clear_on_read": {
+                    "name": "Acknowledge on read"
+                },
+                "mobile_ack": {
+                    "name": "Add mobile buttons"
+                },
+                "default_snooze": {
+                    "name": "Default snooze duration"
+                },
+                "reminder_delivery": {
+                    "name": "Reminder delivery"
+                },
+                "remind_in": {
+                    "name": "Remind after"
+                },
+                "inbox_only": {
+                    "name": "Inbox only (skip initial delivery)"
                 }
             },
             "sections": {
@@ -248,6 +293,9 @@
                 "advanced": {
                     "name": "Advanced",
                     "description": "Actionable-notification buttons, HTML formatting, debug tracing, and other less commonly used options."
+                },
+                "pending": {
+                    "name": "Pending notifications"
                 }
             }
         },
@@ -590,6 +638,88 @@
                 "tracker": {
                     "name": "Tracker",
                     "description": "Only the live activities with this device, ID, or both - all if neither is given"
+                }
+            }
+        },
+        "get_pending_notifications": {
+            "name": "List pending notifications",
+            "fields": {
+                "priority": {
+                    "name": "Priority",
+                    "description": "Used to enable/disable deliveries and scenarios, and mapped to the underlying transport's own priority/urgency flag where supported (e.g. mobile push, SMTP, Telegram, Gotify, ntfy)."
+                },
+                "include_snoozed": {
+                    "name": "Include snoozed notifications"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Mark notification as read",
+            "fields": {
+                "notification_id": {
+                    "name": "Notification ID"
+                },
+                "revision": {
+                    "name": "Current revision (optional)"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Acknowledge notification",
+            "fields": {
+                "notification_id": {
+                    "name": "Notification ID"
+                },
+                "revision": {
+                    "name": "Current revision (optional)"
+                },
+                "snooze": {
+                    "name": "Acknowledge & snooze"
+                },
+                "snooze_for": {
+                    "name": "Override snooze duration"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Dismiss notification",
+            "fields": {
+                "notification_id": {
+                    "name": "Notification ID"
+                },
+                "revision": {
+                    "name": "Current revision (optional)"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Dismiss non-critical notifications"
+        },
+        "get_notification_history": {
+            "name": "List resolved notifications"
+        },
+        "snooze_notification": {
+            "name": "Acknowledge & snooze notification",
+            "fields": {
+                "notification_id": {
+                    "name": "Notification ID"
+                },
+                "revision": {
+                    "name": "Current revision (optional)"
+                },
+                "snooze_for": {
+                    "name": "Override snooze duration"
+                }
+            }
+        },
+        "resume_notification": {
+            "name": "Resume notification",
+            "fields": {
+                "notification_id": {
+                    "name": "Notification ID"
+                },
+                "revision": {
+                    "name": "Current revision (optional)"
                 }
             }
         }
@@ -1077,6 +1207,7 @@
                         "email": "E-mail address",
                         "phone_number": "Phone number",
                         "enabled": "Enabled",
+                        "voice_match_speaker": "Voice Match Speaker",
                         "mobile_discovery": "Mobile Device Discovery",
                         "mobile_devices": "Mobile devices",
                         "send_when_idle": "Notify even when not in use",
@@ -1088,6 +1219,7 @@
                         "email": "Used by e-mail deliveries",
                         "phone_number": "Used by SMS and other phone deliveries",
                         "enabled": "Whether this recipient is notified at all",
+                        "voice_match_speaker": "Exact enrolled name from Voice Match Speaker. Allows personal reminders on shared satellites. Leave blank to disable.",
                         "mobile_discovery": "Use mobile app devices newly registered to this recipient",
                         "mobile_devices": "The mobile app devices to notify - unticked ones are left out",
                         "send_when_idle": "Devices to notify even when their in-use sensor says nobody is using them - a sleeping Mac, a watch not worn",

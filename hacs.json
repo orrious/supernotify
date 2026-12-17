@@ -1,6 +1,4 @@
 {
     "name": "Supernotify",
-    "homeassistant": "2026.6.0",
-    "zip_release": true,
-    "filename": "supernotify.zip"
+    "homeassistant": "2026.6.0"
 }

@@ -130,9 +130,11 @@ data:
 
 Each valid call fires `supernotify_acknowledged` with the ID and any supplied
 `person` and `source`, preserving the action's Home Assistant context.
-The ID must be a Supernotify ULID. Supernotify checks its format only.
-It does not look up the original send, store acknowledgements, suppress
-duplicates, or change delivery, fallback or snooze behavior.
+The ID must be a Supernotify ULID. A signed-in caller can resolve a matching
+[pending notification](pending.md) or temporarily acknowledge it with
+`snooze: true` or `snooze_for: "00:15:00"`. The latter overrides the duration
+once. For snoozes, the event carries `snooze: true` and any supplied override
+in seconds. A transport event alone is insufficient evidence of resolution.
 
 Consumers should match outstanding IDs, verify the caller and ignore repeated
 acknowledgements before acting. The optional fields are caller-provided labels.

@@ -115,6 +115,7 @@ from custom_components.supernotify.options import (
     OPTION_STRIP_URLS,
     DeliveryOption,
 )
+from custom_components.supernotify.pending import MOBILE_PREFIX
 from custom_components.supernotify.target import Target, TargetEntityCategory
 from custom_components.supernotify.transport import Transport
 
@@ -474,6 +475,16 @@ class MobilePushTransport(Transport):
                     for action in actions
                     if action.get(CONF_LEVEL) != ACTION_LEVEL_NOTIFICATION
                 )
+        if envelope.mobile_ack:
+            for operation, key in (
+                ("acknowledged", "pending_ack"),
+                ("snooze", "pending_snooze"),
+                ("dismissed", "pending_dismiss"),
+            ):
+                data["actions"].append({
+                    "action": f"{MOBILE_PREFIX}{operation}_{envelope.notification_id}",
+                    "title": await self.common_string(key),
+                })
         if not data["actions"]:
             del data["actions"]
         # tapping the notification itself opens the uri of a notification level action,

@@ -50,7 +50,16 @@
         "logbook_error": "non è riuscito a inviare \"{summary}\"",
         "logbook_notified": "ha notificato \"{summary}\"",
         "logbook_via": "{message} tramite {deliveries}",
-        "live_end_unknown": "Terminata, ma la fine non è stata segnalata"
+        "live_end_unknown": "Terminata, ma la fine non è stata segnalata",
+        "pending_ack": "Conferma",
+        "pending_dismiss": "Ignora",
+        "voice_pending_empty": "Nessuna notifica in sospeso corrispondente.",
+        "voice_pending_count": "Hai {count} notifiche in sospeso.",
+        "voice_pending_one": "Hai una notifica in sospeso.",
+        "voice_pending_cleared": "Rimosse: {count}. Rimaste: {remaining}.",
+        "voice_pending_unclear": "Non ho identificato una sola notifica. Nessuna notifica rimossa.",
+        "pending_snooze": "Conferma e posticipa",
+        "voice_pending_snoozed": "Notifica confermata e posticipata."
     },
     "entity": {
         "binary_sensor": {
@@ -116,6 +125,12 @@
                 },
                 "source": {
                     "name": "Origine"
+                },
+                "snooze": {
+                    "name": "Conferma e posticipa"
+                },
+                "snooze_for": {
+                    "name": "Durata personalizzata del rinvio"
                 }
             }
         },
@@ -234,6 +249,36 @@
                 "delivery_control": {
                     "name": "Controllo delivery",
                     "description": "Nomi di delivery, un elenco di nomi o una mappatura per regolare ogni delivery, come si scriverebbe delivery: in YAML. Viene unita alle delivery scelte sopra, e una delivery presente in entrambe prende la forma indicata qui."
+                },
+                "persistent": {
+                    "name": "Mantieni in sospeso"
+                },
+                "notification_id": {
+                    "name": "ID notifica"
+                },
+                "pending_for": {
+                    "name": "Destinatario (household o entità person)"
+                },
+                "expires_in": {
+                    "name": "Scade dopo"
+                },
+                "clear_on_read": {
+                    "name": "Conferma alla lettura"
+                },
+                "mobile_ack": {
+                    "name": "Aggiungi pulsanti mobili"
+                },
+                "default_snooze": {
+                    "name": "Durata predefinita del rinvio"
+                },
+                "reminder_delivery": {
+                    "name": "Canale del promemoria"
+                },
+                "remind_in": {
+                    "name": "Ricorda dopo"
+                },
+                "inbox_only": {
+                    "name": "Solo posta in arrivo"
                 }
             },
             "sections": {
@@ -248,6 +293,9 @@
                 "advanced": {
                     "name": "Avanzate",
                     "description": "Pulsanti di azione per le notifiche, formattazione HTML, tracciamento di debug e altre opzioni meno comuni."
+                },
+                "pending": {
+                    "name": "Notifiche in sospeso"
                 }
             }
         },
@@ -590,6 +638,88 @@
                 "tracker": {
                     "name": "Tracciamento",
                     "description": "Solo le attività in tempo reale con questo dispositivo, questo ID, o entrambi - tutte se nessuno è indicato"
+                }
+            }
+        },
+        "get_pending_notifications": {
+            "name": "Elenca notifiche in sospeso",
+            "fields": {
+                "priority": {
+                    "name": "Priorità",
+                    "description": "Usata per abilitare/disabilitare consegne e scenari, e mappata sul proprio flag di priorità/urgenza del transport sottostante, se supportato (ad es. push mobile, SMTP, Telegram, Gotify, ntfy)."
+                },
+                "include_snoozed": {
+                    "name": "Includi notifiche posticipate"
+                }
+            }
+        },
+        "mark_notification_read": {
+            "name": "Segna notifica come letta",
+            "fields": {
+                "notification_id": {
+                    "name": "ID notifica"
+                },
+                "revision": {
+                    "name": "Revisione corrente (facoltativa)"
+                }
+            }
+        },
+        "acknowledge_notification": {
+            "name": "Conferma notifica",
+            "fields": {
+                "notification_id": {
+                    "name": "ID notifica"
+                },
+                "revision": {
+                    "name": "Revisione corrente (facoltativa)"
+                },
+                "snooze": {
+                    "name": "Conferma e posticipa"
+                },
+                "snooze_for": {
+                    "name": "Durata personalizzata del rinvio"
+                }
+            }
+        },
+        "dismiss_notification": {
+            "name": "Ignora notifica",
+            "fields": {
+                "notification_id": {
+                    "name": "ID notifica"
+                },
+                "revision": {
+                    "name": "Revisione corrente (facoltativa)"
+                }
+            }
+        },
+        "dismiss_all_notifications": {
+            "name": "Ignora notifiche non critiche"
+        },
+        "get_notification_history": {
+            "name": "Elenca notifiche risolte"
+        },
+        "snooze_notification": {
+            "name": "Conferma e posticipa la notifica",
+            "fields": {
+                "notification_id": {
+                    "name": "ID notifica"
+                },
+                "revision": {
+                    "name": "Revisione corrente (facoltativa)"
+                },
+                "snooze_for": {
+                    "name": "Durata personalizzata del rinvio"
+                }
+            }
+        },
+        "resume_notification": {
+            "name": "Riprendi la notifica",
+            "fields": {
+                "notification_id": {
+                    "name": "ID notifica"
+                },
+                "revision": {
+                    "name": "Revisione corrente (facoltativa)"
                 }
             }
         }
@@ -1077,6 +1207,7 @@
                         "email": "Indirizzo e-mail",
                         "phone_number": "Numero di telefono",
                         "enabled": "Abilitato",
+                        "voice_match_speaker": "Profilo Voice Match Speaker",
                         "mobile_discovery": "Rilevamento dispositivi mobili",
                         "mobile_devices": "Dispositivi mobili",
                         "send_when_idle": "Notifica anche quando non in uso",
@@ -1088,6 +1219,7 @@
                         "email": "Usato dalle delivery e-mail",
                         "phone_number": "Usato dalle delivery SMS e da altre delivery telefoniche",
                         "enabled": "Se questo recipient viene notificato",
+                        "voice_match_speaker": "Nome esatto registrato in Voice Match Speaker. Consente di gestire le notifiche personali sui satelliti condivisi. Lascia vuoto per disattivare.",
                         "mobile_discovery": "Usa i dispositivi dell'app mobile appena registrati per questo recipient",
                         "mobile_devices": "I dispositivi dell'app mobile da notificare - quelli non selezionati vengono esclusi",
                         "send_when_idle": "Dispositivi da notificare anche quando il loro sensore di utilizzo dice che nessuno li sta usando - un Mac in stop, un orologio non indossato",

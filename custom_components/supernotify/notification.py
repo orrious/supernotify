@@ -141,6 +141,10 @@ def _original_trace() -> dict[str, str] | None:
 
 
 class Notification(ArchivableObject):
+    pending_for: str | list[str] | None = None
+    pending_id: str | None = None
+    _mobile_ack: bool = False
+
     def __init__(
         self,
         context: Context,

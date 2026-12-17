@@ -469,3 +469,19 @@ async def test_recipients_retitled_in_home_assistant_language(hass: HomeAssistan
     by_key = {s.unique_id: s for s in _recipients(entry)}
     assert by_key["person.alice"].title == "Empfänger - Alice"
     assert by_key["person.bob"].title == "Empfänger - Bobby"
+
+
+async def test_voice_match_profile(hass: HomeAssistant) -> None:
+    hass.states.async_set("person.bob", "home", {"friendly_name": "Bob"})
+    entry = await _entry(hass)
+    details = await _configure(hass, await _start(hass, entry), {"person": "person.bob"})
+    await _configure(hass, details, {"voice_match_speaker": "studio"})
+    await hass.async_block_till_done()
+    recipient = _recipients(entry)[0]
+    assert recipient.data["voice_match_speaker"] == "studio"
+    assert entry.runtime_data.inbox.people.person_id_for_speaker("studio") == "person.bob"
+    details = await _start(hass, entry, SOURCE_RECONFIGURE, recipient.subentry_id)
+    await _configure(hass, details, {})
+    await hass.async_block_till_done()
+    assert "voice_match_speaker" not in _recipients(entry)[0].data
+    assert entry.runtime_data.inbox.people.person_id_for_speaker("studio") is None
