@@ -18,9 +18,12 @@ def test_choices_and_target_validation() -> None:
         assert not em.recipient_fields(None, {})
     dots = {OFFICE: ("Office", CONTROLLER), KITCHEN: ("Kitchen", CONTROLLER)}
     with patch.object(em, "discover", return_value=({CONTROLLER: "Home"}, dots)):
+        fields = vol.Schema(em.recipient_fields(None, {}))
+        blank = fields({"echomuse": {}})["echomuse"]
+        assert "color" not in blank
+        assert not em.validate_route(None, {"controller": CONTROLLER, "dots": [OFFICE]}, {})
         for selected in [[OFFICE], [OFFICE, KITCHEN], [KITCHEN], ["*"]]:
             route = {"controller": CONTROLLER, "dots": selected, "color": COLOR}
-            fields = vol.Schema(em.recipient_fields(None, {}))
             assert fields({"echomuse": route})["echomuse"] == route
             assert em.validate_route(None, route, {})
             assert em.ROUTE(route) == route

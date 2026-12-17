@@ -84,7 +84,7 @@ def recipient_fields(hass: HomeAssistant, saved: dict[str, Any]) -> dict[Any, An
                 vol.Optional("dots", default=saved.get("dots", [])): SelectSelector(
                     SelectSelectorConfig(options=targets, multiple=True, mode="dropdown")
                 ),
-                vol.Optional("color", default=saved.get("color", [0, 255, 255])): ColorRGBSelector(),
+                vol.Optional("color", default=saved.get("color", vol.UNDEFINED)): ColorRGBSelector(),
             }),
             {"collapsed": not saved},
         )
