@@ -451,3 +451,43 @@ async def test_inbox_write_and_duration_validation(hass: HomeAssistant) -> None:
             await call(hass, "acknowledge_notification", notification_id="book", snooze_for=delay)
     assert not calls
     assert (await call(hass, "get_pending_notifications"))["count"] == 1
+
+
+async def test_read_during_snooze_preserves_wake(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """A delayed mark-read must not turn a temporary acknowledgment into a permanent one."""
+    engine, calls = await _setup(hass)
+    key = {"notification_id": "library"}
+    await call(hass, "notify", **key, inbox_only=True, message="Library", clear_on_read=True, default_snooze="00:05:00")
+    await call(hass, "acknowledge_notification", **key, snooze=True)
+    assert (await call(hass, "mark_notification_read", **key))["count"] == 0
+    await _later(hass, freezer, dt.timedelta(minutes=5, seconds=1))
+    assert not calls
+    assert [item.notification_id for item in engine.inbox.visible(None)] == ["library"]
+    assert (await call(hass, "mark_notification_read", **key))["count"] == 1
+    assert not engine.inbox.visible(None)
+
+
+async def test_snooze_retains_priority_and_default(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    engine, calls = await _setup(hass)
+    key = {"notification_id": "pickup"}
+    await call(
+        hass,
+        "notify",
+        **key,
+        inbox_only=True,
+        message="Pickup",
+        priority="high",
+        reminder_delivery="chat",
+        default_snooze="00:05:00",
+    )
+    await call(hass, "acknowledge_notification", **key, snooze_for="00:01:00")
+    await _later(hass, freezer, dt.timedelta(seconds=61))
+    assert len(calls) == 1
+    reminder = engine.last_notification
+    assert reminder and reminder.priority == "high"
+    assert reminder.pending_id == "pickup"
+    await call(hass, "acknowledge_notification", **key, snooze=True)
+    await _later(hass, freezer, dt.timedelta(minutes=4))
+    assert len(calls) == 1
+    await _later(hass, freezer, dt.timedelta(minutes=1, seconds=1))
+    assert len(calls) == 2

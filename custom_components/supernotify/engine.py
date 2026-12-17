@@ -281,6 +281,7 @@ class SupernotifyEngine:
             reminder=item,
             data={
                 "delivery": [item.reminder_delivery],
+                "priority": item.priority,
                 "delivery_selection": "fixed",
                 "force_resend": True,
                 "data": {"instance_id": item.notification_id},

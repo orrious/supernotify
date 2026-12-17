@@ -417,7 +417,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         else:
             items = [
                 i
-                for i in inbox.visible(call.context, include_snoozed=True)
+                for i in inbox.visible(call.context, include_snoozed=operation != "read")
                 if i.notification_id == call.data["notification_id"]
                 and ("revision" not in call.data or i.revision == call.data["revision"])
                 and (operation != "resumed" or i.status == "snoozed")

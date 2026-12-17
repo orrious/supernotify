@@ -112,7 +112,7 @@ A name that matches multiple reminders clears none. Use a unique title or speak 
 
 ## Acknowledge now or snooze
 
-**Acknowledge** closes the message. **Acknowledge & snooze** records the acknowledgment time and temporarily removes the message from active counts, Assist and indicators. Choose **Default** in the sidebar or tap the phone's snooze button to use the notification's `default_snooze`. When omitted, Supernotify uses the configured `snooze_time` (one hour by default). Enter minutes in the sidebar to override it once. A snooze takes precedence over `clear_on_read`. Expiry still wins if it comes first.
+**Acknowledge** closes the message. **Acknowledge & snooze** records the acknowledgment time and temporarily removes the message from active counts, Assist and indicators. Choose **Default** in the sidebar or tap the phone's snooze button to use the notification's `default_snooze`. When omitted, Supernotify uses the configured `snooze_time` (one hour by default). Enter minutes in the sidebar to override it once. While a message is snoozed, mark-read requests leave it untouched, even with `clear_on_read` enabled. Expiry still wins if it comes first.
 
 ```yaml
 action: supernotify.acknowledge_notification
@@ -142,7 +142,7 @@ data:
   default_snooze: "00:10:00"
 ```
 
-For a routed send the chosen reminder delivery must have succeeded initially. An inbox-only send can name an enabled route for a later reminder. Check the route and its fallbacks before use. The reminder uses fixed selection, the person target when present, and generic text “A message is waiting.” It supplies `instance_id` in delivery data. It creates no additional inbox item.
+For a routed send the chosen reminder delivery must have succeeded initially. An inbox-only send can name an enabled route for a later reminder. Check the route and its fallbacks before use. The reminder keeps the original priority and uses fixed selection, the person target when present, and generic text “A message is waiting.” It supplies `instance_id` in delivery data. It creates no additional inbox item.
 
 Snoozing replaces the current timer. Manual resume cancels the timer and returns the message silently. Replacement, dismissal, permanent acknowledgment or expiry cancels outstanding timers. A dispatched call cannot be recalled. After restart an overdue reminder runs once if still applicable. The stored result records `sent`, `failed` or `unconfirmed`. A send records a service outcome, without proof of receipt. Interrupted attempts are not automatically retried.
 
