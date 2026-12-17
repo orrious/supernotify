@@ -234,3 +234,24 @@ actions:
 ```
 
 `supernotify_inbox_changed` carries no message data. Query again on each event. Detailed lifecycle events use `supernotify_notification_` followed by `created`, `updated`, `read`, `snoozed`, `resumed`, `reminder_due`, `reminder_result`, `acknowledged`, `dismissed` or `expired`. Private message bodies and titles are omitted.
+
+## Managed EchoMuse private indicators
+
+Pair each controller once. Generate a unique 32-byte random secret encoded as
+64 hex characters and install it with service-only read access in both
+EchoMuse data/supernotify.key and HA /config/.storage/echomuse-MAC.key.
+Replace MAC with the controller MAC in lowercase without colons. Restart
+EchoMuse and reload Supernotify. Keep clocks synchronized. The older
+unsigned private indicator actions are no longer used.
+
+Under Recipients → EchoMuse — Private indicators select the controller and
+All Dots or individual Dots. Set an optional color and pending motion, ring
+cycle, sound, volume and sound frequency. Inherited values follow the five
+EchoMuse priorities. A priority can enforce its own color. Flash cycles
+are limited to 800–1800 ms. A steady red ring is reserved for microphone mute.
+
+Supernotify registers each recipient's display label and choices, then
+renews opaque references for pending copies every 40 seconds. Leases expire
+after 120 seconds. Acknowledgment, snooze, dismissal and expiry remove
+the corresponding reference. Clearing an indicator in EchoMuse leaves the
+message in the inbox. No notification body is sent to EchoMuse.

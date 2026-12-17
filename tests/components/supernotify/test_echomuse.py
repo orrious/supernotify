@@ -21,7 +21,7 @@ def test_choices_and_target_validation() -> None:
         fields = vol.Schema(em.recipient_fields(None, {}))
         blank = fields({"echomuse": {}})["echomuse"]
         assert "color" not in blank
-        assert not em.validate_route(None, {"controller": CONTROLLER, "dots": [OFFICE]}, {})
+        assert em.validate_route(None, {"controller": CONTROLLER, "dots": [OFFICE]}, {})
         for selected in [[OFFICE], [OFFICE, KITCHEN], [KITCHEN], ["*"]]:
             route = {"controller": CONTROLLER, "dots": selected, "color": COLOR}
             assert fields({"echomuse": route})["echomuse"] == route
@@ -34,30 +34,43 @@ def test_choices_and_target_validation() -> None:
         assert em.validate_route(None, {"controller": "off"}, route)
 
 
-def test_only_pending_personal_colors() -> None:
-    route = {"controller": CONTROLLER, "dots": [OFFICE, KITCHEN], "color": COLOR}
+def test_managed_profiles_and_activation_revisions() -> None:
+    route = {
+        "controller": CONTROLLER,
+        "dots": [OFFICE, KITCHEN],
+        "color": COLOR,
+        "motion": "spin",
+        "period": "3000",
+        "volume": "10",
+        "frequency": "3",
+        "sound": "inherit",
+    }
+    assert em.ROUTE(route) == route
     person = "person.example"
-    sub = NS(subentry_type="recipient", data={"person": person, "echomuse": route})
-    items = {0: NS(person=None, status="pending"), 1: NS(person=person, status="snoozed", priority="medium")}
+    sub = NS(subentry_type="recipient", title="Recipient - Example", data={"person": person, "echomuse": route})
+    items = {
+        0: NS(person=None, status="pending"),
+        1: NS(person=person, status="snoozed", priority="medium", notification_id="private", revision="a"),
+    }
     recipient = NS(enabled=True)
     inbox = NS(items=items, people=NS(people={person: recipient}))
-    entry = NS(subentries={"one": sub}, runtime_data=NS(inbox=inbox))
-    assert em.snapshots(entry) == {}
+    entry = NS(entry_id="sn", subentries={"one": sub}, runtime_data=NS(inbox=inbox))
+    state = em.snapshots(entry)[CONTROLLER]
+    assert not state["active"]
+    group = em.opaque_id("sn", "one")
+    assert state["profiles"][group] == dict(
+        label="Example", dots=[OFFICE, KITCHEN], color=COLOR, motion="spin", period=3000, volume=10, frequency=3
+    )
     items[1].status = "pending"
-    items[2] = NS(person=person, status="pending", priority="medium")
-    medium = {"priority": "medium", "color": COLOR}
-    assert em.snapshots(entry) == {CONTROLLER: {OFFICE: [medium], KITCHEN: [medium]}}
-    assert em.snapshots(entry, priorities=False) == {CONTROLLER: {OFFICE: [COLOR], KITCHEN: [COLOR]}}
-    items[1].priority = "critical"
-    assert em.snapshots(entry)[CONTROLLER][OFFICE] == [{"priority": "critical", "color": COLOR}, medium]
-    route["dots"] = ["*"]
-    del items[1]
-    assert em.snapshots(entry) == {CONTROLLER: {"*": [medium]}}
+    items[2] = NS(person=person, status="pending", priority="medium", notification_id="other", revision="b")
+    refs = em.snapshots(entry)[CONTROLLER]["active"]
+    assert list(refs.values()) == [group + "/medium"] * 2
+    assert "private" not in str(refs)
+    items[1].status = "acknowledged"
+    items[2].revision = "new"
+    assert not set(refs).intersection(em.snapshots(entry)[CONTROLLER]["active"])
     recipient.enabled = False
-    assert em.snapshots(entry) == {}
-    recipient.enabled = True
-    del items[2]
-    assert em.snapshots(entry) == {}
+    assert not em.snapshots(entry)
 
 
 def test_discovery_excludes_proxies_and_other_hosts() -> None:

@@ -1232,12 +1232,17 @@
                             "data": {
                                 "controller": "EchoMuse Controller",
                                 "dots": "Dots",
-                                "color": "Private notification color"
+                                "color": "Private notification color",
+                                "motion": "Pending motion",
+                                "period": "Pending ring cycle",
+                                "sound": "Pending sound",
+                                "volume": "Pending volume",
+                                "frequency": "Pending sound frequency"
                             },
                             "data_description": {
-                                "controller": "Choose a controller for pending private notifications. EchoMuse controls the ring and sound for each priority.",
+                                "controller": "Choose a controller for pending private notifications. Pending overrides apply to all five priorities. Arrival inherits the priority profile.",
                                 "dots": "Select All Dots or choose one or more Dots on this controller.",
-                                "color": "EchoMuse uses this color unless the priority overrides it. Anyone nearby can see the indicator."
+                                "color": "Leave blank to inherit. The priority can override this color. Anyone nearby can see the indicator."
                             }
                         },
                         "delivery_overrides": {
@@ -1254,7 +1259,7 @@
             },
             "error": {
                 "person_or_user_required": "Choose a person or a user, or give a name",
-                "invalid_echomuse": "Choose a controller, a visible color and either All Dots or individual Dots on that controller.",
+                "invalid_echomuse": "Choose a controller and either All Dots or individual Dots on that controller.",
                 "invalid_custom_target": "A custom target isn't an e-mail address, a phone number, or category:value with a valid value for its category",
                 "invalid_delivery": "Each change needs a delivery name, and only enabled, target and data, where data can't use a key Supernotify reserves"
             },

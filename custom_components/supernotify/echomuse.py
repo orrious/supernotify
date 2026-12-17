@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+import hashlib
+import hmac
 import json
+from pathlib import Path
+import time
 import logging
 import re
 from typing import TYPE_CHECKING, Any
@@ -28,10 +32,38 @@ CONF_ECHOMUSE = "echomuse"
 ALL = "*"
 OFF = "off"
 MAC = vol.Match(r"^[0-9a-f]{12}$")
+OPTIONS = {
+    "motion": ["pulse", "flash", "spin", "rotate", "solid"],
+    "period": ["800", "1000", "1200", "1500", "1800", "2000", "3000", "4000", "5000", "6000", "8000", "10000"],
+    "sound": [
+        "Silent",
+        "Gentle pulse",
+        "Echo 01 · Classic",
+        "Echo 02 · Rising",
+        "Echo 03 · Resonant",
+        "Silver bells",
+        "Soft bell",
+        "Rising third",
+        "Upward steps",
+        "Double knock",
+        "Water drop",
+        "Ripple",
+        "Twilight",
+        "Bright bells",
+        "Low double",
+        "Soft double",
+        "Warning double",
+        "Attention double",
+        "Alarm",
+    ],
+    "volume": [str(i) for i in range(101)],
+    "frequency": [str(i) for i in range(1, 13)],
+}
 ROUTE = vol.Schema({
     vol.Required("controller"): MAC,
     vol.Required("dots"): vol.All([vol.Any(ALL, MAC)], vol.Length(min=1)),
-    vol.Required("color"): ColorRGBSelector(),
+    vol.Optional("color"): ColorRGBSelector(),
+    **{vol.Optional(k): vol.In(["inherit", *values]) for k, values in OPTIONS.items()},
 })
 
 
@@ -77,6 +109,20 @@ def recipient_fields(hass: HomeAssistant, saved: dict[str, Any]) -> dict[Any, An
     for mac, (name, owner) in sorted(dots.items(), key=lambda item: item[1][0]):
         label = name if len(controllers) == 1 else f"{name} — {controllers[owner]}"
         targets.append({"value": mac, "label": label})
+    overrides = {}
+    for name, values in OPTIONS.items():
+        choices = [{"value": "inherit", "label": "Inherit from EchoMuse"}]
+        for value in values:
+            label = {
+                "period": value + " ms",
+                "frequency": ("1" if value == "1" else "1/" + value) + "×",
+                "volume": value + "%",
+                "motion": value.title(),
+            }.get(name, value)
+            choices.append({"value": value, "label": label})
+        overrides[vol.Optional(name, default=saved.get(name, vol.UNDEFINED))] = SelectSelector(
+            SelectSelectorConfig(options=choices, mode="dropdown")
+        )
     return {
         vol.Optional(CONF_ECHOMUSE): section(
             vol.Schema({
@@ -87,6 +133,7 @@ def recipient_fields(hass: HomeAssistant, saved: dict[str, Any]) -> dict[Any, An
                     SelectSelectorConfig(options=targets, multiple=True, mode="dropdown")
                 ),
                 vol.Optional("color", default=saved.get("color", vol.UNDEFINED)): ColorRGBSelector(),
+                **overrides,
             }),
             {"collapsed": not saved},
         )
@@ -101,69 +148,98 @@ def validate_route(hass: HomeAssistant, route: dict[str, Any], saved: dict[str, 
     owner = route["controller"]
     return bool(
         owner in controllers
-        and any(route.get("color", []))
+        and ("color" not in route or any(route["color"]))
         and selected
         and (selected == [ALL] or all(mac in dots and dots[mac][1] == owner for mac in selected))
     )
 
 
-def snapshots(entry: SupernotifyConfigEntry, *, priorities: bool = True) -> dict[str, dict[str, list[Any]]]:
-    """Send one indicator per pending priority and color, without message or person data."""
+def opaque_id(*parts: str) -> str:
+    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:32]
+
+
+def snapshots(entry: SupernotifyConfigEntry) -> dict[str, dict[str, Any]]:
+    """One profile family per recipient, one activation per pending copy and revision."""
     inbox = entry.runtime_data.inbox
-    pending: dict[str, set[str]] = {}
-    for item in inbox.items.values():
-        if item.person and item.status == "pending":
-            pending.setdefault(item.person, set()).add(item.priority)
-    result: dict[str, dict[str, list[Any]]] = {}
-    for sub in entry.subentries.values():
+    result: dict[str, dict[str, Any]] = {}
+    for sub_id, sub in entry.subentries.items():
         if sub.subentry_type != "recipient" or not (route := sub.data.get(CONF_ECHOMUSE)):
             continue
         person = sub.data.get("person")
         recipient = inbox.people.people.get(person)
-        if person not in pending or not recipient or not recipient.enabled:
+        if not recipient or not recipient.enabled or route["controller"] == OFF:
             continue
-        targets = result.setdefault(route["controller"], {})
-        for dot in route["dots"]:
-            indicators = targets.setdefault(dot, [])
-            for level in reversed(PRIORITY_VALUES):
-                if level not in pending[person]:
-                    continue
-                indicator = {"priority": level, "color": route["color"]} if priorities else route["color"]
-                if indicator not in indicators:
-                    indicators.append(indicator)
+        state = result.setdefault(route["controller"], {"profiles": {}, "active": {}})
+        group = opaque_id(entry.entry_id, sub_id)
+        profile = {"label": sub.title.removeprefix("Recipient - ")[:100] or "Recipient", "dots": route["dots"]}
+        if "color" in route:
+            profile["color"] = route["color"]
+        for field in OPTIONS:
+            value = route.get(field, "inherit")
+            if value != "inherit":
+                profile[field] = int(value) if field in ("period", "frequency", "volume") else value
+        state["profiles"][group] = profile
+        for item in inbox.items.values():
+            if item.person == person and item.status == "pending" and item.priority in PRIORITY_VALUES:
+                key = opaque_id(group, item.notification_id, item.revision)
+                state["active"][key] = group + "/" + item.priority
     return result
+
+
+def signed(secret: bytes, mac: str, action: str, rows: dict[str, Any]) -> str:
+    body = json.dumps(dict(mac=mac, action=action, stamp=time.time_ns(), rows=rows), separators=(",", ":"))
+    return hmac.new(secret, body.encode(), hashlib.sha256).hexdigest() + "." + body
 
 
 @callback
 def attach(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> None:
-    """Renew short-lived snapshots and clear the last color on inbox changes."""
+    """Reconcile the catalog on setup or change. Renew only references every 40 seconds."""
     lock = asyncio.Lock()
     stopped = False
+    sent: dict[str, Any] = {}
 
     async def sync(_event: object = None) -> None:
         async with lock:
             if stopped:
                 return
+            by_controller = snapshots(entry)
             services = hass.services.async_services().get("esphome", {})
             for name in list(services):
-                match = re.fullmatch(r"echomuse_controller_private_(rings|priorities)_([a-f0-9]{12})", name)
+                match = re.fullmatch(r"echomuse_controller_managed_active_([a-f0-9]{12})", name)
                 if not match:
                     continue
-                kind, controller = match.groups()
-                if kind == "rings" and f"echomuse_controller_private_priorities_{controller}" in services:
+                mac = match[1]
+                register = f"echomuse_controller_managed_profiles_{mac}"
+                if register not in services:
                     continue
-                by_controller = snapshots(entry, priorities=kind == "priorities")
-                payload = json.dumps(by_controller.get(controller, {}), separators=(",", ":"))
+                state = by_controller.get(mac, {"profiles": {}, "active": {}})
+                path = Path(hass.config.path(".storage", "echomuse-" + mac + ".key"))
                 try:
-                    await hass.services.async_call("esphome", name, {"indicators": payload}, blocking=True)
+                    secret = (await hass.async_add_executor_job(path.read_bytes)).strip()
+                    if len(secret) < 32 or stopped:
+                        continue
+                    if sent.get(mac) != state["profiles"]:
+                        packet = signed(secret, mac, "profiles", state["profiles"])
+                        await hass.services.async_call("esphome", register, {"packet": packet}, blocking=True)
+                        sent[mac] = state["profiles"]
+                    if stopped:
+                        return
+                    packet = signed(secret, mac, "active", state["active"])
+                    await hass.services.async_call("esphome", name, {"packet": packet}, blocking=True)
+                except FileNotFoundError:
+                    if mac in by_controller and mac not in sent:
+                        _LOGGER.warning("EchoMuse needs a pairing key for controller %s", mac)
+                        sent[mac] = None
                 except Exception:
-                    _LOGGER.debug("EchoMuse offline, retrying private lights on refresh", exc_info=True)
+                    sent.pop(mac, None)
+                    _LOGGER.warning("EchoMuse sync failed, retrying on refresh")
 
     @callback
     def registered(event: Event) -> None:
         if event.data.get("domain") == "esphome" and event.data.get("service", "").startswith(
-            "echomuse_controller_private_"
+            "echomuse_controller_managed_"
         ):
+            sent.clear()
             hass.async_create_task(sync())
 
     @callback
