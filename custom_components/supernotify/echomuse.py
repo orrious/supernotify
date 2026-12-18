@@ -6,7 +6,6 @@ import asyncio
 from datetime import timedelta
 import hashlib
 import json
-from pathlib import Path
 import logging
 import re
 from typing import TYPE_CHECKING, Any
@@ -20,7 +19,6 @@ from homeassistant.helpers.selector import ColorRGBSelector, SelectSelector, Sel
 import voluptuous as vol
 
 from .const import PRIORITY_VALUES
-from .echomuse_client import EchoMuseClient
 
 if TYPE_CHECKING:
     from homeassistant.core import Event, HomeAssistant
@@ -190,8 +188,7 @@ def attach(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> None:
     """Reconcile the catalog on setup or change. Renew only references every 40 seconds."""
     lock = asyncio.Lock()
     stopped = False
-    clients: dict[str, EchoMuseClient] = {}
-    missing: set[str] = set()
+    registered_profiles: dict[str, str] = {}
 
     async def sync(_event: object = None) -> None:
         async with lock:
@@ -208,29 +205,29 @@ def attach(hass: HomeAssistant, entry: SupernotifyConfigEntry) -> None:
                 if register not in services:
                     continue
                 state = by_controller.get(mac, {"profiles": {}, "active": {}})
-                path = Path(hass.config.path(".storage", "echomuse-supernotify-" + mac + ".key"))
+                profiles = json.dumps(state["profiles"], separators=(",", ":"))
                 try:
-                    if mac not in clients:
-                        secret = await hass.async_add_executor_job(path.read_bytes)
-                        clients[mac] = EchoMuseClient(hass, mac, "supernotify", secret)
-                        missing.discard(mac)
+                    if registered_profiles.get(mac) != profiles:
+                        await hass.services.async_call(
+                            "esphome", register, {"source": "supernotify", "profiles": profiles}, blocking=True
+                        )
+                        registered_profiles[mac] = profiles
                     if stopped:
                         return
-                    await clients[mac].sync(state["profiles"], state["active"])
-                except FileNotFoundError:
-                    if mac in by_controller and mac not in missing:
-                        _LOGGER.warning("EchoMuse needs a pairing key for controller %s", mac)
-                        missing.add(mac)
-                except Exception:
-                    clients.pop(mac, None)
-                    _LOGGER.warning("EchoMuse sync failed, retrying on refresh")
+                    active = json.dumps(state["active"], separators=(",", ":"))
+                    await hass.services.async_call(
+                        "esphome", name, {"source": "supernotify", "active": active}, blocking=True
+                    )
+                except Exception as err:
+                    registered_profiles.pop(mac, None)
+                    _LOGGER.warning("EchoMuse refresh failed (%s), retrying", type(err).__name__)
 
     @callback
     def registered(event: Event) -> None:
         if event.data.get("domain") == "esphome" and event.data.get("service", "").startswith(
             "echomuse_controller_managed_"
         ):
-            clients.clear()
+            registered_profiles.clear()
             hass.async_create_task(sync())
 
     @callback

@@ -237,16 +237,12 @@ actions:
 
 ## Managed EchoMuse private indicators
 
-In EchoMuse Controller → Settings → Notifications → Managed profiles, pair
-the integration ID `supernotify`. Save its one-time key with service-only
-access in HA `/config/.storage/echomuse-supernotify-MAC.key`. Replace MAC with
-the lowercase controller MAC without colons. Reload Supernotify after pairing.
-Supernotify beta.10 users upgrading from a single pairing should copy the old
-HA key to the new filename and move the old controller data/supernotify.key
-and data/managed-notifications.json to data/notification-sources/supernotify.key
-and data/notification-sources/supernotify.json before controller startup.
-Use a private directory and never overwrite an existing pairing. Keep clocks
-synchronized. Supernotify uses version 1 of the shared EchoMuse client.
+Use the EchoMuse Controller device in Home Assistant’s ESPHome integration.
+Supernotify calls the managed profiles and active actions directly with
+source `supernotify`. There is no second pairing or notification API key.
+Use a controller build that exposes source and profiles or active fields.
+Older actions with a packet field are incompatible. Source names separate
+requests by convention. Keep the controller on a trusted network.
 
 Under Recipients → EchoMuse — Private indicators select the controller and
 All Dots or individual Dots. Set an optional color and pending motion, ring
